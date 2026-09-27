@@ -1,0 +1,18 @@
+/* Estilos propios: colores de los estados de reparación y presupuesto */
+.badge[class*="estado-"] { color: #fff; }
+.estado-RECIBIDO     { background: #6c757d; }
+.estado-DIAGNOSTICO  { background: #0dcaf0; color: #000 !important; }
+.estado-PTE_PRESUP   { background: #fd7e14; }
+.estado-PTE_APROB    { background: #ffc107; color: #000 !important; }
+.estado-PTE_REPUESTO { background: #6f42c1; }
+.estado-REPARACION   { background: #0d6efd; }
+.estado-LISTO        { background: #198754; }
+.estado-ENTREGADO    { background: #20c997; }
+.estado-ABANDONADO   { background: #dc3545; }
+.estado-CERRADO      { background: #343a40; }
+.pres-borrador  { background: #6c757d; }
+.pres-enviado   { background: #ffc107; color: #000; }
+.pres-aprobado  { background: #198754; }
+.pres-rechazado { background: #dc3545; }
+.pres-caducado  { background: #adb5bd; color: #000; }
+.card { border: 1px solid #e3e6ea; }
