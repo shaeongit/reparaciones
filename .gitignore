@@ -1,0 +1,13 @@
+/vendor/
+/.env
+/storage/logs/*
+/storage/imagenes/*
+!/storage/logs/.gitkeep
+!/storage/imagenes/.gitkeep
+/.phpunit.result.cache
+/.idea/
+/.vscode/
+*.log
+/storage/backups/*
+!/storage/backups/.gitkeep
+*.bat
