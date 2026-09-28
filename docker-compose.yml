@@ -1,0 +1,43 @@
+# Entorno de desarrollo con Docker. Uso:  docker compose up -d
+# Aplicación: http://localhost:8080   Mailpit: http://localhost:8025
+services:
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.3}   # PHP_VERSION=7.3 docker compose up --build  → prueba de compatibilidad
+    ports:
+      - "8080:80"
+    volumes:
+      - .:/var/www/reparaciones
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mariadb:10.11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: reparaciones
+      MARIADB_USER: reparaciones
+      MARIADB_PASSWORD: cambiar
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  mailpit:                       # captura los correos sin enviarlos (R11 / R00F03T02)
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"              # interfaz web
+      - "1025:1025"              # SMTP al que apuntará la aplicación
+
+volumes:
+  db_data:
