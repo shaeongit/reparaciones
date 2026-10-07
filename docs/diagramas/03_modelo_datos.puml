@@ -1,0 +1,226 @@
+@startuml modelo_datos
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F3864
+  HeaderBackgroundColor #D9E1F2
+}
+hide circle
+hide methods
+title Diagrama de la base de datos
+
+entity roles {
+  * id : INT <<PK>>
+  --
+  * nombre : VARCHAR(30) <<UQ>>
+}
+entity permisos {
+  * id : INT <<PK>>
+  --
+  * clave : VARCHAR(60) <<UQ>>
+  descripcion : VARCHAR(150)
+}
+entity rol_permiso {
+  * rol_id : INT <<PK,FK>>
+  * permiso_id : INT <<PK,FK>>
+}
+entity usuarios {
+  * id : INT <<PK>>
+  --
+  * rol_id : INT <<FK>>
+  * nombre : VARCHAR(100)
+  * email : VARCHAR(150) <<UQ>>
+  * password_hash : VARCHAR(255)
+  * activo : BOOLEAN
+  intentos_fallidos : TINYINT
+  bloqueado_hasta : DATETIME
+  * creado_en : DATETIME
+}
+entity clientes {
+  * id : INT <<PK>>
+  --
+  codigo : VARCHAR(20) <<UQ>>
+  * nombre : VARCHAR(150)
+  nif : VARCHAR(15)
+  * telefono : VARCHAR(20)
+  email : VARCHAR(150)
+  direccion : VARCHAR(255)
+  * origen : ENUM('manual','externo')
+  * creado_en : DATETIME
+}
+entity equipos {
+  * id : INT <<PK>>
+  --
+  * cliente_id : INT <<FK>>
+  * tipo : VARCHAR(40)
+  marca : VARCHAR(60)
+  modelo : VARCHAR(80)
+  num_serie : VARCHAR(80)
+  observaciones : TEXT
+}
+entity estados {
+  * id : INT <<PK>>
+  --
+  * codigo : VARCHAR(30) <<UQ>>
+  * nombre : VARCHAR(60)
+  * orden : TINYINT
+  * es_final : BOOLEAN
+}
+entity transiciones {
+  * id : INT <<PK>>
+  --
+  * estado_origen_id : INT <<FK>>
+  * estado_destino_id : INT <<FK>>
+  * rol_id : INT <<FK>>
+}
+entity reparaciones {
+  * id : INT <<PK>>
+  --
+  * codigo : CHAR(15) <<UQ>>
+  * codigo_publico : CHAR(32) <<UQ>>
+  * equipo_id : INT <<FK>>
+  * estado_id : INT <<FK>>
+  tecnico_id : INT <<FK>>
+  * creado_por : INT <<FK>>
+  * problema : TEXT
+  accesorios : VARCHAR(255)
+  * garantia : BOOLEAN
+  * fecha_entrada : DATETIME
+  fecha_entrega : DATETIME
+}
+entity historial_estados {
+  * id : INT <<PK>>
+  --
+  * reparacion_id : INT <<FK>>
+  estado_anterior_id : INT <<FK>>
+  * estado_nuevo_id : INT <<FK>>
+  usuario_id : INT <<FK>>
+  * medio : ENUM('web','enlace','telefono','presencial','sistema')
+  observaciones : TEXT
+  * fecha : DATETIME
+}
+entity intervenciones {
+  * id : INT <<PK>>
+  --
+  * reparacion_id : INT <<FK>>
+  * tecnico_id : INT <<FK>>
+  * inicio : DATETIME
+  * fin : DATETIME
+  * descripcion : TEXT
+}
+entity presupuestos {
+  * id : INT <<PK>>
+  --
+  * reparacion_id : INT <<FK>>
+  * numero : VARCHAR(20) <<UQ>>
+  * estado : ENUM('borrador','enviado','aprobado','rechazado','caducado')
+  * base : DECIMAL(10,2)
+  * iva_pct : DECIMAL(5,2)
+  * total : DECIMAL(10,2)
+  * valido_hasta : DATE
+  token_hash : CHAR(64)
+  token_expira : DATETIME
+  token_usado_en : DATETIME
+  respuesta_medio : ENUM('enlace','telefono','presencial')
+  respuesta_ip : VARCHAR(45)
+  registrado_por : INT <<FK>>
+}
+entity presupuesto_lineas {
+  * id : INT <<PK>>
+  --
+  * presupuesto_id : INT <<FK>>
+  * tipo : ENUM('pieza','mano_obra','otro')
+  * concepto : VARCHAR(200)
+  * cantidad : DECIMAL(8,2)
+  * precio_unitario : DECIMAL(10,2)
+}
+entity imagenes {
+  * id : INT <<PK>>
+  --
+  * reparacion_id : INT <<FK>>
+  * fichero : CHAR(40)
+  * mime : VARCHAR(40)
+  * tamano : INT
+  * subido_por : INT <<FK>>
+  * subido_en : DATETIME
+}
+entity plantillas_correo {
+  * id : INT <<PK>>
+  --
+  * nombre : VARCHAR(80)
+  * asunto : VARCHAR(200)
+  * cuerpo : TEXT
+}
+entity reglas_notificacion {
+  * id : INT <<PK>>
+  --
+  * estado_id : INT <<FK>>
+  * plantilla_id : INT <<FK>>
+  * destinatario : ENUM('cliente','tecnico','administracion')
+  * activa : BOOLEAN
+}
+entity cola_correos {
+  * id : INT <<PK>>
+  --
+  reparacion_id : INT <<FK>>
+  * destinatario : VARCHAR(150)
+  * asunto : VARCHAR(200)
+  * cuerpo : TEXT
+  * estado : ENUM('pendiente','enviado','error')
+  * intentos : TINYINT
+  ultimo_error : VARCHAR(255)
+  * creado_en : DATETIME
+  enviado_en : DATETIME
+}
+entity avisos {
+  * id : INT <<PK>>
+  --
+  * usuario_id : INT <<FK>>
+  reparacion_id : INT <<FK>>
+  * mensaje : VARCHAR(255)
+  * leido : BOOLEAN
+  * creado_en : DATETIME
+}
+entity log_actividad {
+  * id : BIGINT <<PK>>
+  --
+  usuario_id : INT <<FK>>
+  * tipo : VARCHAR(40)
+  * descripcion : VARCHAR(255)
+  * ip : VARCHAR(45)
+  * fecha : DATETIME
+}
+entity parametros {
+  * clave : VARCHAR(60) <<PK>>
+  --
+  * valor : VARCHAR(255)
+  descripcion : VARCHAR(150)
+}
+
+roles ||--o{ usuarios
+roles ||--o{ rol_permiso
+permisos ||--o{ rol_permiso
+roles ||--o{ transiciones
+estados ||--o{ transiciones
+clientes ||--o{ equipos
+equipos ||--o{ reparaciones
+estados ||--o{ reparaciones
+usuarios |o--o{ reparaciones
+reparaciones ||--o{ historial_estados
+reparaciones ||--o{ intervenciones
+reparaciones ||--o{ presupuestos
+presupuestos ||--|{ presupuesto_lineas
+reparaciones ||--o{ imagenes
+estados ||--o{ reglas_notificacion
+plantillas_correo ||--o{ reglas_notificacion
+reparaciones |o--o{ cola_correos
+usuarios ||--o{ avisos
+usuarios |o--o{ log_actividad
+legend right
+  * = campo obligatorio (NOT NULL)
+  PK = clave primaria · FK = clave foránea · UQ = único
+endlegend
+@enduml

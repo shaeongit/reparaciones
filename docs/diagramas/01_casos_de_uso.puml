@@ -1,0 +1,104 @@
+@startuml casos_de_uso
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam usecase {
+  BackgroundColor #EAF0FA
+  BorderColor #1F3864
+}
+skinparam rectangle {
+  BorderColor #8EA9DB
+  FontColor #1F3864
+}
+left to right direction
+title Diagrama de casos de uso – Gestión de reparaciones
+
+actor "Usuario interno" as USU
+actor "Comercial" as COM
+actor "Técnico" as TEC
+actor "Administración" as ADM
+actor "Cliente\n(externo)" as CLI
+actor "Sistema\n(cron)" as CRON
+
+COM -|> USU
+TEC -|> USU
+ADM -|> COM
+ADM -|> TEC
+
+rectangle "Común" {
+  usecase "Iniciar sesión" as UC01
+  usecase "Consultar avisos" as UC02
+  usecase "Buscar y filtrar\nreparaciones" as UC03
+}
+rectangle "Recepción y entrega" {
+  usecase "Gestionar clientes" as UC10
+  usecase "Gestionar equipos" as UC11
+  usecase "Dar de alta\nreparación" as UC12
+  usecase "Generar hoja de\nconsentimiento" as UC13
+  usecase "Imprimir etiqueta QR" as UC14
+  usecase "Registrar entrega" as UC15
+  usecase "Generar justificante" as UC16
+}
+rectangle "Taller" {
+  usecase "Registrar diagnóstico" as UC20
+  usecase "Registrar intervención" as UC21
+  usecase "Adjuntar imágenes" as UC22
+  usecase "Cambiar estado" as UC23
+  usecase "Validar transición\ny rol" as UC24
+  usecase "Registrar en historial" as UC25
+  usecase "Encolar notificaciones" as UC26
+}
+rectangle "Presupuestos" {
+  usecase "Crear presupuesto" as UC30
+  usecase "Enviar presupuesto" as UC31
+  usecase "Generar enlace\ncon token" as UC32
+  usecase "Registrar aprobación\nmanual" as UC33
+  usecase "Aprobar o rechazar\npresupuesto" as UC34
+}
+rectangle "Administración del sistema" {
+  usecase "Gestionar usuarios\ny roles" as UC40
+  usecase "Configurar parámetros\ny reglas" as UC41
+  usecase "Consultar informes" as UC42
+  usecase "Exportar a CSV" as UC43
+  usecase "Consultar registro\nde actividad" as UC44
+}
+rectangle "Procesos automáticos" {
+  usecase "Procesar cola\nde correos" as UC50
+  usecase "Generar avisos\npor tiempo" as UC51
+  usecase "Realizar copia\nde seguridad" as UC52
+  usecase "Aplicar retención\nde imágenes" as UC53
+}
+
+USU --> UC01
+USU --> UC02
+USU --> UC03
+COM --> UC10
+COM --> UC11
+COM --> UC12
+COM --> UC15
+TEC --> UC20
+TEC --> UC21
+TEC --> UC22
+TEC --> UC23
+ADM --> UC30
+ADM --> UC31
+ADM --> UC33
+ADM --> UC40
+ADM --> UC41
+ADM --> UC42
+ADM --> UC44
+CLI --> UC34
+CRON --> UC50
+CRON --> UC51
+CRON --> UC52
+CRON --> UC53
+
+UC12 ..> UC13 : <<include>>
+UC12 ..> UC14 : <<include>>
+UC15 ..> UC16 : <<include>>
+UC23 ..> UC24 : <<include>>
+UC23 ..> UC25 : <<include>>
+UC23 ..> UC26 : <<include>>
+UC31 ..> UC32 : <<include>>
+UC43 ..> UC42 : <<extend>>
+@enduml

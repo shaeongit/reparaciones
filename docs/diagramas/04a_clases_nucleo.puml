@@ -1,0 +1,138 @@
+@startuml clases_nucleo
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F3864
+  HeaderBackgroundColor #D9E1F2
+}
+skinparam package {
+  BorderColor #8EA9DB
+  FontColor #1F3864
+}
+hide circle
+top to bottom direction
+title Diagrama de clases (1/2): núcleo MVC y controladores
+
+package "app/Core" as Core {
+  class App {
+    +ejecutar()
+    -responderError(codigo, mensaje)
+  }
+  class Router {
+    +get(patron, controlador, accion)
+    +post(patron, controlador, accion)
+    +resolver(metodo, ruta)
+  }
+  class Request {
+    +metodo() +ruta() +ip()
+    +get(clave) +post(clave) +postInt(clave)
+  }
+  abstract class Controller {
+    #request : Request
+    #vista(vista, datos)
+    #redirigir(ruta)
+    #requiereLogin()
+    #requierePermiso(permiso)
+    #requiereCsrf()
+    #noEncontrado(mensaje)
+  }
+  class View {
+    {static} +render(vista, datos, layout)
+    {static} +parcial(vista, datos)
+  }
+  class Auth {
+    {static} +usuario() +id() +rol()
+    {static} +autenticado()
+    {static} +tiene(permiso)
+    {static} +iniciar(usuarioId) +cerrar()
+  }
+  class Session {
+    {static} +iniciar() +get() +set() +borrar()
+    {static} +regenerar() +destruir()
+    {static} +flash(tipo, mensaje) +obtenerFlash()
+  }
+  class Csrf {
+    {static} +token()
+    {static} +validar(recibido)
+  }
+  class Database {
+    {static} +conexion() : PDO
+  }
+  class Config {
+    {static} +cargar(rutaEnv)
+    {static} +get(clave, porDefecto)
+  }
+  class HttpException {
+    +codigo
+  }
+}
+
+package "app/Controllers" as Controllers {
+  class AuthController {
+    +formulario() +entrar() +salir()
+  }
+  class DashboardController {
+    +index()
+  }
+  class ClienteController {
+    +index() +crear() +guardar() +ver() +editar() +actualizar()
+  }
+  class EquipoController
+  class ReparacionController {
+    +index() +crear() +guardar() +ver()
+    +cambiarEstado() +asignarTecnico() +guardarDiagnostico()
+  }
+  class IntervencionController
+  class PresupuestoController {
+    +crear() +guardar() +ver() +enviar() +respuestaManual()
+  }
+  class PublicoController {
+    +presupuesto(token) +responder(token)
+  }
+  class DocumentoController {
+    +consentimiento() +justificante() +presupuesto()
+    +etiqueta() +porCodigoPublico()
+  }
+  class ImagenController
+  class AvisoController
+  class NotificacionController
+  class InformeController
+  class ConfiguracionController
+  class UsuarioController
+  class ActividadController
+}
+
+App --> Router : carga config/rutas.php
+App --> Request
+App ..> Controller : instancia y ejecuta la acción
+App ..> HttpException : captura y responde
+Controller --> View
+Controller --> Auth
+Controller --> Csrf
+Controller --> Session
+Controller ..> HttpException : lanza 401/403/404
+Auth --> Session
+Database --> Config
+
+AuthController -[hidden]right- DashboardController
+DashboardController -[hidden]right- ClienteController
+ClienteController -[hidden]right- EquipoController
+ReparacionController -[hidden]right- IntervencionController
+IntervencionController -[hidden]right- PresupuestoController
+PresupuestoController -[hidden]right- PublicoController
+DocumentoController -[hidden]right- ImagenController
+ImagenController -[hidden]right- AvisoController
+AvisoController -[hidden]right- NotificacionController
+InformeController -[hidden]right- ConfiguracionController
+ConfiguracionController -[hidden]right- UsuarioController
+UsuarioController -[hidden]right- ActividadController
+AuthController -[hidden]down- ReparacionController
+ReparacionController -[hidden]down- DocumentoController
+DocumentoController -[hidden]down- InformeController
+Controllers -up-|> Controller : heredan de
+note bottom of Controllers
+  Todos los controladores heredan de Controller
+end note
+@enduml

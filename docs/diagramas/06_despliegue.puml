@@ -1,0 +1,61 @@
+@startuml despliegue
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam node {
+  BackgroundColor #EAF0FA
+  BorderColor #1F3864
+}
+skinparam database {
+  BackgroundColor #FFF2CC
+  BorderColor #1F3864
+}
+skinparam folder {
+  BackgroundColor #E2EFDA
+  BorderColor #1F3864
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #1F3864
+}
+title Diagrama de despliegue y red
+
+node "Equipos de los usuarios" as CLIENTES {
+  component "Navegador\n(escritorio: comercial, técnico,\nadministración)" as NAV
+  component "Móvil\n(escaneo de etiquetas QR)" as MOV
+}
+node "Cliente final" as EXT {
+  component "Correo + navegador\n(enlace de aprobación /p/{token})" as CLI
+}
+
+cloud "Internet" as NET
+
+node "Servidor Linux (Debian/Ubuntu)" as SRV {
+  component "Apache 2.4 + mod_rewrite\nHTTPS (Let's Encrypt)\nDocumentRoot = public/" as APACHE
+  component "PHP 7.3+ (mod_php / PHP-FPM)\nAplicación MVC\napp/ · config/ · lib/" as PHP
+  database "MariaDB 10.4+\nbase de datos reparaciones\n(20 tablas)" as DB
+  folder "storage/\nimagenes · backups · logs\n(fuera del DocumentRoot)" as STO
+  component "cron\nprocesar_correos (5 min)\navisos_tiempo (diario)\nbackup (diario)\nretención (semanal)" as CRON
+}
+
+node "Servidor de correo SMTP\n(proveedor o Mailpit en desarrollo)" as SMTP
+
+NAV --> NET
+MOV --> NET
+CLI --> NET
+NET --> APACHE : HTTPS 443\n(80 redirige a 443)
+APACHE --> PHP : peticiones a index.php
+PHP --> DB : PDO / TCP 3306\n(consultas preparadas)
+PHP --> STO : lee y escribe
+CRON --> PHP : scripts CLI
+CRON --> DB : mysqldump
+CRON --> STO : copias y limpieza
+PHP --> SMTP : solo el cron\n(cola de correos, 587/465/1025)
+SMTP ..> CLI : correos de estado\ny presupuesto
+
+note bottom of SRV
+  Solo public/ es accesible desde la web. Código, librerías,
+  .env e imágenes quedan fuera del DocumentRoot.
+  Los scripts de cron rechazan la ejecución por web (403).
+end note
+@enduml

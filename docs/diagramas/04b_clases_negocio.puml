@@ -1,0 +1,152 @@
+@startuml clases_negocio
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam shadowing false
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F3864
+  HeaderBackgroundColor #D9E1F2
+}
+skinparam package {
+  BorderColor #8EA9DB
+  FontColor #1F3864
+}
+hide circle
+title Diagrama de clases (2/2): servicios, modelos y librerías
+
+package "app/Services (lógica de negocio)" as Services {
+  class MaquinaEstados {
+    -transiciones
+    {static} +desdeConfiguracion()
+    +puedeTransicionar(actual, nuevo, rol) : bool
+    +destinosPara(actual, rol) : string[]
+  }
+  class ReparacionService {
+    +crear(datos, usuarioId) : int
+    +cambiarEstado(id, nuevo, rol, usuarioId, medio, obs)
+    +cambiarEstadoSiProcede(...)
+    +destinosDisponibles(estado, rol)
+  }
+  class PresupuestoService {
+    +crear(reparacionId, lineas, usuarioId) : int
+    +enviar(presupuesto, reparacion, usuarioId) : string
+    +responder(presupuesto, aprobado, medio, usuarioId, ip, obs)
+    {static} +calcular(lineas, ivaPct)
+    {static} +generarToken()
+    {static} +validarToken(token, hash, expira, usadoEn)
+  }
+  class NotificacionService {
+    {static} +renderizar(texto, variables) : string
+    {static} +variables(reparacion, enlace)
+    {static} +estadoCambiado(reparacion, usuarioId)
+    {static} +avisar(usuarioIds, reparacionId, mensaje, excepto)
+  }
+  class CorreoService {
+    {static} +procesarCola(limite)
+    {static} +enviar(destinatario, asunto, cuerpo)
+  }
+  class DocumentoService {
+    {static} +pdf(vista, datos) : string
+    {static} +empresa()
+    {static} +responder(bytes, nombre)
+  }
+  class QrService {
+    {static} +urlReparacion(codigoPublico)
+    {static} +svg(contenido, tamano)
+    {static} +img(contenido, tamano)
+  }
+  class ImagenService {
+    {static} +guardar(fichero, reparacionId, usuarioId) : int
+    {static} +eliminar(imagen)
+  }
+  class CodigoService {
+    {static} +siguiente(pdo, tabla, columna, prefijo)
+    {static} +codigoPublico()
+  }
+  class LogService {
+    {static} +registrar(tipo, descripcion, usuarioId, ip)
+  }
+  interface FuenteClientes {
+    +buscarPorCodigo(codigo)
+    +origen()
+  }
+  class FuenteClientesManual
+}
+
+package "app/Models (acceso a datos, PDO)" as Models {
+  abstract class Modelo {
+    #db : PDO
+    #insertarEn(tabla, datos) : int
+    #actualizarEn(tabla, id, datos)
+  }
+  class Usuario {
+    +buscar() +buscarPorEmail() +permisosDeRol()
+    +tecnicos() +porRol() +registrarIntentoFallido()
+  }
+  class Cliente
+  class Equipo
+  class Reparacion {
+    +buscar() +buscarPorCodigoPublico()
+    +listar(filtros, limite, pagina) +contar()
+    +contarPorEstado() +registrarHistorial() +historial()
+  }
+  class Estado
+  class Intervencion
+  class Presupuesto {
+    +buscar() +buscarPorTokenHash() +lineas()
+    +tieneAprobado() +marcarEnviado() +registrarRespuesta()
+  }
+  class Imagen
+  class Aviso
+  class Notificacion {
+    +plantillas() +reglas() +reglasActivasPorEstado()
+    +encolar() +pendientes() +marcarEnviado()
+  }
+  class Parametro {
+    {static} +get(clave) {static} +entero(clave)
+    +guardar() +definicion()
+  }
+  class Informe
+  class LogActividad
+}
+
+package "lib/ (librerías empaquetadas)" as Lib {
+  class "Dompdf\\Dompdf" as Dompdf
+  class "PHPMailer\\PHPMailer" as PHPMailer
+  class "QRcode (phpqrcode)" as QRcode
+}
+
+FuenteClientesManual .up.|> FuenteClientes
+
+Modelo <|-- Usuario
+Usuario -[hidden]right- Cliente
+Cliente -[hidden]right- Equipo
+Equipo -[hidden]right- Reparacion
+Modelo <|-- Estado
+Estado -[hidden]right- Intervencion
+Intervencion -[hidden]right- Presupuesto
+Presupuesto -[hidden]right- Imagen
+Modelo <|-- Aviso
+Aviso -[hidden]right- Notificacion
+Notificacion -[hidden]right- Parametro
+Parametro -[hidden]right- Informe
+Modelo <|-- LogActividad
+Usuario -[hidden]down- Estado
+Estado -[hidden]down- Aviso
+Aviso -[hidden]down- LogActividad
+
+ReparacionService --> MaquinaEstados
+ReparacionService --> NotificacionService
+ReparacionService --> CodigoService
+PresupuestoService --> ReparacionService
+NotificacionService ..> CorreoService : encola; el cron envía
+CorreoService --> PHPMailer
+DocumentoService --> Dompdf
+DocumentoService --> QrService
+QrService --> QRcode
+Services ..> Models : usan los modelos\nde su dominio (PDO)
+Services ..> LogService
+note bottom of Models
+  Todos los modelos heredan de Modelo (conexión PDO compartida y consultas preparadas)
+end note
+@enduml
