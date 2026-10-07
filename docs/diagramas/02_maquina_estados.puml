@@ -1,0 +1,58 @@
+@startuml maquina_estados
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam state {
+  BackgroundColor #EAF0FA
+  BorderColor #1F3864
+  ArrowColor #1F3864
+}
+hide empty description
+title Máquina de estados de una reparación
+
+state "Recibido" as REC
+state "En diagnóstico" as DIA
+state "Pendiente de presupuesto" as PPR
+state "Pendiente de aprobación" as PAP
+state "Pendiente de repuesto" as PRE
+state "En reparación" as REP
+state "Listo para recoger" as LIS
+state "Entregado" as ENT
+state "Abandonado" as ABA
+state "Cerrado" as CER
+
+[*] --> REC : alta\n[Comercial]
+REC --> DIA : iniciar diagnóstico\n[Técnico]
+DIA --> PPR : requiere presupuesto\n[Técnico]
+DIA --> REP : garantía vigente\n[Técnico]
+PPR --> PAP : enviar presupuesto\n[Administración]
+PAP --> REP : aprobado\n[Cliente por enlace / Admin. manual]
+PAP --> PRE : aprobado, falta pieza\n[Cliente por enlace / Admin. manual]
+PAP --> LIS : rechazado o caducado (sin reparar)\n[Cliente / Admin. / Sistema]
+PRE --> REP : pieza recibida\n[Técnico / Administración]
+REP --> PRE : falta pieza\n[Técnico]
+REP --> LIS : reparación finalizada\n[Técnico]
+LIS --> ENT : entrega + justificante\n[Comercial / Administración]
+LIS --> ABA : plazo superado (aviso cron)\n+ confirmación [Administración]
+ENT --> CER : cierre\n[Administración]
+ABA --> CER : cierre\n[Administración]
+CER --> [*]
+
+note right of PAP
+  Aprobación por enlace:
+  token aleatorio (hash en BD),
+  caducidad y un solo uso.
+  Aprobación manual: se registra
+  usuario, fecha y medio.
+end note
+note bottom of LIS
+  El cron genera avisos si se superan
+  los días configurados en este estado.
+end note
+note left of DIA
+  Si tras el diagnóstico la garantía
+  no procede, se deniega con motivo
+  (historial + aviso) y el flujo pasa
+  obligatoriamente por presupuesto.
+end note
+@enduml

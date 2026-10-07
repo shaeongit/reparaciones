@@ -1,0 +1,90 @@
+@startuml navegacion
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam rectangle {
+  BackgroundColor #EAF0FA
+  BorderColor #1F3864
+}
+skinparam rectangle<<pub>> {
+  BackgroundColor #FFF2CC
+}
+skinparam rectangle<<pdf>> {
+  BackgroundColor #E2EFDA
+}
+hide stereotype
+title Diagrama de flujo de navegación
+
+rectangle "Login\n/login" as LOGIN
+rectangle "Panel\n/" as PANEL
+rectangle "Avisos\n/avisos" as AVISOS
+
+rectangle "Clientes\n/clientes" as CLI
+rectangle "Ficha cliente\n/clientes/{id}" as CLIV
+rectangle "Nuevo / editar cliente" as CLIF
+rectangle "Ficha equipo\n/equipos/{id}" as EQV
+rectangle "Nuevo / editar equipo" as EQF
+rectangle "Nueva reparación\n/equipos/{id}/reparaciones/nueva" as REPF
+
+rectangle "Reparaciones\n/reparaciones" as REP
+rectangle "Ficha reparación\n/reparaciones/{id}\n(estado, técnico, diagnóstico,\nintervenciones, imágenes, presupuestos)" as REPV
+rectangle "Etiqueta QR" as ETI <<pdf>>
+rectangle "Consentimiento PDF" as PDF1 <<pdf>>
+rectangle "Justificante PDF" as PDF2 <<pdf>>
+rectangle "Nuevo presupuesto" as PREF
+rectangle "Ficha presupuesto\n/presupuestos/{id}" as PREV
+rectangle "Presupuesto PDF" as PDF3 <<pdf>>
+
+rectangle "Informes\n/informes" as INF
+rectangle "CSV" as CSV <<pdf>>
+
+rectangle "Usuarios\n/usuarios" as USU
+rectangle "Notificaciones\n/notificaciones" as NOT
+rectangle "Plantilla de correo" as PLA
+rectangle "Configuración\n/configuracion" as CFG
+rectangle "Registro de actividad\n/actividad" as ACT
+
+rectangle "Aprobación de presupuesto\n/p/{token}  (cliente, sin sesión)" as PUB <<pub>>
+rectangle "Acceso por QR\n/r/{codigo}" as QR <<pub>>
+
+LOGIN --> PANEL : credenciales válidas
+PANEL --> REP : contadores por estado
+PANEL --> AVISOS
+PANEL --> CLI
+PANEL --> INF : administración
+PANEL --> USU : administración
+PANEL --> NOT : administración
+PANEL --> CFG : administración
+PANEL --> ACT : administración
+
+CLI --> CLIV
+CLI --> CLIF
+CLIV --> CLIF : editar
+CLIV --> EQF : nuevo equipo
+CLIV --> EQV
+EQV --> EQF : editar
+EQV --> REPF : nueva reparación
+REPF --> REPV : alta
+
+REP --> REPV
+REPV --> ETI
+REPV --> PDF1
+REPV --> PDF2 : tras "Listo para recoger"
+REPV --> PREF : administración
+PREF --> PREV
+REPV --> PREV
+PREV --> PDF3
+PREV --> PUB : enlace enviado al cliente
+AVISOS --> REPV
+
+INF --> CSV
+NOT --> PLA
+QR --> LOGIN : sin sesión
+QR --> REPV : con sesión
+
+legend right
+  Azul: pantallas internas (requieren sesión)
+  Amarillo: acceso público / por QR
+  Verde: documentos generados
+endlegend
+@enduml
