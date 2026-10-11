@@ -18,7 +18,7 @@ final class PresupuestoController extends Controller
         $this->requierePermiso('presupuestos.editar');
         $rep = (new Reparacion())->buscar((int) $reparacionId) ?? $this->noEncontrado('Reparación no encontrada');
         $this->comprobarAccesoTecnico($rep);
-        return $this->vista('presupuestos/formulario', ['rep' => $rep, 'ivaPct' => \App\Core\Config::get('IVA_PCT', '21'), 'p' => null, 'lineas' => []]);
+        return $this->vista('presupuestos/formulario', ['rep' => $rep, 'ivaPct' => \App\Models\Parametro::get('iva_pct'), 'p' => null, 'lineas' => []]);
     }
 
     public function guardar(string $reparacionId): string
@@ -48,7 +48,7 @@ final class PresupuestoController extends Controller
         }
         $rep = (new Reparacion())->buscar((int) $p['reparacion_id']);
         $this->comprobarAccesoTecnico($rep);
-        return $this->vista('presupuestos/formulario', ['rep' => $rep, 'ivaPct' => \App\Core\Config::get('IVA_PCT', '21'), 'p' => $p, 'lineas' => (new Presupuesto())->lineas((int) $id)]);
+        return $this->vista('presupuestos/formulario', ['rep' => $rep, 'ivaPct' => \App\Models\Parametro::get('iva_pct'), 'p' => $p, 'lineas' => (new Presupuesto())->lineas((int) $id)]);
     }
 
     public function actualizar(string $id): string
