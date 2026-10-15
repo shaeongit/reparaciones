@@ -2,6 +2,13 @@
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h1 class="h3 mb-0"><?= e($rep['codigo']) ?> <span class="badge estado-<?= e($rep['estado_codigo']) ?> fs-6"><?= e($rep['estado_nombre']) ?></span></h1>
   <div class="d-flex gap-1 flex-wrap">
+    <?php if ($puede('documentos.generar')): ?>
+      <a class="btn btn-outline-secondary btn-sm" target="_blank" href="<?= url('reparaciones/' . $rep['id'] . '/pdf/consentimiento') ?>">Consentimiento PDF</a>
+      <a class="btn btn-outline-secondary btn-sm" target="_blank" href="<?= url('reparaciones/' . $rep['id'] . '/etiqueta') ?>">Etiqueta QR</a>
+      <?php if (in_array($rep['estado_codigo'], ['LISTO', 'ENTREGADO', 'ABANDONADO', 'CERRADO'], true)): ?>
+        <a class="btn btn-outline-secondary btn-sm" target="_blank" href="<?= url('reparaciones/' . $rep['id'] . '/pdf/justificante') ?>">Justificante PDF</a>
+      <?php endif; ?>
+    <?php endif; ?>
     <?php if ($puede('presupuestos.editar') && !in_array($rep['estado_codigo'], ['ENTREGADO','ABANDONADO','CERRADO'], true)): ?>
       <a class="btn btn-outline-primary btn-sm" href="<?= url('reparaciones/' . $rep['id'] . '/presupuestos/nuevo') ?>">Nuevo presupuesto</a>
     <?php endif; ?>
@@ -31,7 +38,7 @@
           <div class="col-md-9"><input name="motivo" class="form-control form-control-sm" required maxlength="255" placeholder="<?= $rep['garantia'] ? 'Motivo por el que no procede (daño físico, líquidos, manipulación, fuera de plazo…)' : 'Motivo por el que se concede (defecto de fabricación cubierto…)' ?>"></div>
           <div class="col-md-3 d-grid"><button class="btn btn-sm <?= $rep['garantia'] ? 'btn-outline-danger' : 'btn-outline-success' ?>"><?= $rep['garantia'] ? 'Denegar garantía' : 'Conceder garantía' ?></button></div>
         </form>
-        <p class="small text-muted mb-0 mt-1">Queda registrado en el historial con tu usuario. <?= $rep['garantia'] ? 'Después hará falta un presupuesto aprobado para reparar.' : 'Después podrá pasar a reparación sin presupuesto.' ?></p>
+        <p class="small text-muted mb-0 mt-1">Queda registrado en el historial con tu usuario y se avisa a administración. <?= $rep['garantia'] ? 'Después hará falta un presupuesto aprobado para reparar.' : 'Después podrá pasar a reparación sin presupuesto.' ?></p>
       </details>
       <?php endif; ?>
       <p class="mb-0 text-muted small">Código público (QR): <code><?= e($rep['codigo_publico']) ?></code></p>
@@ -77,11 +84,34 @@
         <tbody>
         <?php if (!$presupuestos): ?><tr><td colspan="5" class="text-muted">Sin presupuestos.</td></tr><?php endif; ?>
         <?php foreach ($presupuestos as $p): ?>
-          <tr><td><a href="<?= url('presupuestos/' . $p['id']) ?>"><?= e($p['numero']) ?></a></td><td><span class="badge pres-<?= e($p['estado']) ?>"><?= e($p['estado']) ?></span></td><td><?= euros($p['total']) ?></td><td><?= fecha($p['valido_hasta'], false) ?></td><td><?= $p['respuesta_medio'] ? e($p['respuesta_medio']) . ' · ' . fecha($p['respuesta_fecha']) : '—' ?></td></tr>
+          <tr><td><a href="<?= url('presupuestos/' . $p['id']) ?>"><?= e($p['numero']) ?></a> <a class="small" target="_blank" href="<?= url('presupuestos/' . $p['id'] . '/pdf') ?>">PDF</a></td><td><span class="badge pres-<?= e($p['estado']) ?>"><?= e($p['estado']) ?></span><?= $p['estado'] === 'borrador' && $puede('presupuestos.editar') ? ' <a class="small" href="' . url('presupuestos/' . $p['id'] . '/editar') . '">editar</a>' : '' ?></td><td><?= euros($p['total']) ?></td><td><?= fecha($p['valido_hasta'], false) ?></td><td><?= $p['respuesta_medio'] ? e($p['respuesta_medio']) . ' · ' . fecha($p['respuesta_fecha']) : '—' ?></td></tr>
         <?php endforeach; ?>
         </tbody>
       </table>
     </div></div>
+
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6">Imágenes</h2>
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <?php if (!$imagenes): ?><span class="text-muted small">Sin imágenes.</span><?php endif; ?>
+        <?php foreach ($imagenes as $img): ?>
+          <figure class="m-0 text-center" style="width:140px">
+            <a href="<?= url('imagenes/' . $img['id']) ?>" target="_blank"><img src="<?= url('imagenes/' . $img['id']) ?>" alt="Imagen <?= (int) $img['id'] ?>" class="img-thumbnail" style="width:140px;height:105px;object-fit:cover"></a>
+            <figcaption class="small text-muted"><?= fecha($img['subido_en'], false) ?> · <?= round($img['tamano'] / 1024) ?> KB
+              <?php if ($puede('imagenes.subir')): ?><form method="post" action="<?= url('imagenes/' . $img['id'] . '/borrar') ?>" class="d-inline" onsubmit="return confirm('¿Eliminar la imagen?')"><?= csrf_field() ?><button class="btn btn-link btn-sm p-0 text-danger">borrar</button></form><?php endif; ?>
+            </figcaption>
+          </figure>
+        <?php endforeach; ?>
+      </div>
+      <?php if ($puede('imagenes.subir')): ?>
+      <form method="post" action="<?= url('reparaciones/' . $rep['id'] . '/imagenes') ?>" enctype="multipart/form-data" class="d-flex gap-2"><?= csrf_field() ?>
+        <input type="file" name="imagen" accept="image/jpeg,image/png,image/webp" class="form-control form-control-sm" required>
+        <button class="btn btn-sm btn-outline-primary">Subir</button>
+      </form>
+      <p class="small text-muted mb-0 mt-1">JPEG, PNG o WebP, máximo <?= e(\App\Models\Parametro::get('imagen_max_kb')) ?> KB. Se guardan fuera del directorio público.</p>
+      <?php endif; ?>
+    </div></div>
+  </div>
 
   <div class="col-lg-4">
     <?php if ($destinos): ?>
