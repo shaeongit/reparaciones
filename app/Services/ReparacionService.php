@@ -46,6 +46,10 @@ final class ReparacionService
             $this->reparaciones->registrarHistorial($id, null, $datos['estado_id'], $usuarioId, 'web', 'Alta de la reparación');
             $pdo->commit();
             LogService::registrar('reparacion.alta', 'Alta de la reparación ' . $datos['codigo'], $usuarioId);
+            $creada = $this->reparaciones->buscar($id);
+            if ($creada !== null) {
+                NotificacionService::estadoCambiado($creada, $usuarioId);
+            }
             return $id;
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
@@ -83,7 +87,10 @@ final class ReparacionService
             $this->reparaciones->registrarHistorial($reparacionId, (int) $rep['estado_id'], $nuevoId, $usuarioId, $medio, $observaciones);
             $pdo->commit();
             LogService::registrar('reparacion.estado', $rep['codigo'] . ": $actual → $nuevoCodigo ($medio)", $usuarioId);
-
+            $actualizada = $this->reparaciones->buscar($reparacionId);
+            if ($actualizada !== null) {
+                NotificacionService::estadoCambiado($actualizada, $usuarioId);
+            }
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
             throw $e;
