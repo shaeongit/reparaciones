@@ -99,6 +99,7 @@ final class ReparacionController extends Controller
             'intervenciones' => $intervenciones->deReparacion((int) $id),
             'minutosTotales' => $intervenciones->minutosTotales((int) $id),
             'presupuestos'   => (new Presupuesto())->deReparacion((int) $id),
+            'imagenes'       => (new \App\Models\Imagen())->deReparacion((int) $id),
             'destinos'       => Auth::tiene('reparaciones.estado') ? $servicio->destinosDisponibles($rep['estado_codigo'], (string) Auth::rol(), $rep) : [],
             'tecnicos'       => (new Usuario())->tecnicos(),
         ]);
@@ -134,6 +135,9 @@ final class ReparacionController extends Controller
         }
         $modelo->registrarHistorial((int) $id, (int) $rep['estado_id'], (int) $rep['estado_id'], Auth::id(), 'web', "Técnico asignado: $nombre");
         LogService::registrar('reparacion.asignar', $rep['codigo'] . ": técnico $nombre");
+        if ($tecnicoId > 0) {
+            \App\Services\NotificacionService::avisar([$tecnicoId], (int) $id, 'Te han asignado la reparación ' . $rep['codigo'], Auth::id());
+        }
         Session::flash('success', 'Técnico asignado.');
         return $this->redirigir("/reparaciones/$id");
     }
@@ -183,6 +187,8 @@ final class ReparacionController extends Controller
         $texto = $nueva ? 'Garantía concedida tras el diagnóstico' : 'Garantía denegada: no procede';
         $modelo->registrarHistorial((int) $id, (int) $rep['estado_id'], (int) $rep['estado_id'], Auth::id(), 'web', $texto . '. Motivo: ' . $motivo);
         LogService::registrar('reparacion.garantia', $rep['codigo'] . ': ' . $texto);
+        $admins = array_map(function ($u) { return (int) $u['id']; }, (new Usuario())->porRol('administracion'));
+        \App\Services\NotificacionService::avisar($admins, (int) $id, $rep['codigo'] . ': ' . $texto, Auth::id());
         Session::flash('success', $texto . '. ' . ($nueva ? 'Puede pasar a reparación sin presupuesto.' : 'A partir de ahora es necesario un presupuesto aprobado.'));
         return $this->redirigir("/reparaciones/$id");
     }
