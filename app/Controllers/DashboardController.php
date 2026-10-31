@@ -15,9 +15,13 @@ final class DashboardController extends Controller
         $rep = new Reparacion();
         $esTecnico = Auth::rol() === 'tecnico';
         $tecnicoId = $esTecnico ? Auth::id() : null;
+        $contadores = $rep->contarPorEstado($tecnicoId);
+        $abiertas = array_filter($contadores, function ($c) { return !in_array($c['codigo'], ['CERRADO'], true); });
         return $this->vista('dashboard/index', [
-            'contadores' => $rep->contarPorEstado($tecnicoId),
+            'contadores' => $contadores,
+            'grafico'    => ['etiquetas' => array_column($abiertas, 'nombre'), 'valores' => array_map('intval', array_column($abiertas, 'total')), 'codigos' => array_column($abiertas, 'codigo')],
             'recientes'  => $rep->listar($tecnicoId ? ['tecnico_id' => $tecnicoId] : [], 10),
+            'avisos'     => (new \App\Models\Aviso())->pendientes(Auth::id(), 5),
             'esTecnico'  => $esTecnico,
         ]);
     }
