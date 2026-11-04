@@ -1,8 +1,3 @@
-# Gestión de reparaciones · versión núcleo (entrega 1)
-
-Esta versión contiene los requisitos del núcleo del RFTP (R00–R07 y R16). El resto (documentos PDF, QR, imágenes,
-correos, avisos, cron, panel ampliado, informes y configuración) se incorpora en la segunda entrega.
-
 # Gestión de reparaciones
 
 Aplicación web para gestionar el ciclo completo de reparación de equipos informáticos
@@ -19,6 +14,19 @@ en un servicio técnico. Proyecto intermodular del ciclo de Desarrollo de Aplica
   seguro** (hash en BD, caducidad, un solo uso) o registro manual (teléfono / presencial).
 - Registro de actividad (accesos, intentos fallidos, acciones relevantes) y bloqueo por intentos.
 
+## Características (segunda entrega)
+
+- **Garantía revisable**: si tras el diagnóstico la garantía no procede (o sí procede), se cambia con motivo; queda en el historial, avisa a administración y el equipo solo entra en taller con garantía vigente o presupuesto aprobado.
+- **Parámetros configurables** desde Administración → Configuración (empresa, IVA, validez, plazos, textos legales).
+- **Documentos PDF** con Dompdf: hoja de consentimiento con RGPD, presupuesto y justificante de entrega.
+- **Etiqueta con QR** (SVG, sin datos personales) que abre la ficha tras iniciar sesión.
+- **Imágenes** del equipo: validación del tipo real, nombre aleatorio, almacenamiento fuera de `public/` y política de retención.
+- **Correos automáticos** por reglas (estado → destinatario → plantilla con variables), cola de envío y registro.
+- **Avisos internos** con campanita (AJAX) y panel de avisos.
+- **Tareas programadas**: procesar la cola de correos, avisos por tiempo en un estado, copias de seguridad con rotación y retención de imágenes.
+- **Panel** con gráfico (Chart.js local), listado con filtros avanzados, ordenación, paginación y filtros persistentes.
+- **Informes** por periodo (estado, técnico, tipo de equipo, mes, presupuestos) y exportación CSV.
+
 ## Requisitos mínimos
 
 | Componente | Versión mínima |
@@ -27,8 +35,9 @@ en un servicio técnico. Proyecto intermodular del ciclo de Desarrollo de Aplica
 | MariaDB / MySQL | 10.4 / 5.7 |
 | Servidor web | Apache 2.4 con `mod_rewrite` (o el servidor de desarrollo de PHP) |
 | Composer | opcional, solo para PHPUnit |
+| mysqldump, tar, gzip | para las copias de seguridad (scripts/cron/backup.php) |
 
-La aplicación **no depende de Composer** en producción: usa un autocargador propio (`app/Core/autoload.php`).
+La aplicación **no depende de Composer** en producción: usa un autocargador propio (`app/Core/autoload.php`). Las librerías externas van empaquetadas en `lib/` (Dompdf 2.0.8, PHPMailer 6.9.3 y phpqrcode); no hace falta la extensión GD porque los QR se generan como SVG.
 
 ## Instalación rápida (desarrollo)
 
@@ -62,7 +71,9 @@ app/Views/        Plantillas PHP con Bootstrap
 config/           Rutas, estados/transiciones y permisos (fuente de verdad para la BD)
 database/         Esquema SQL, seed y datos de prueba
 tests/            Pruebas unitarias PHPUnit
-storage/          Logs (fuera del DocumentRoot)
+scripts/cron/     Tareas programadas (correos, avisos, copias de seguridad, retención)
+lib/              Librerías externas empaquetadas (Dompdf, PHPMailer, phpqrcode)
+storage/          Imágenes, copias de seguridad y logs (fuera del DocumentRoot)
 docs/             Manual de instalación, guía paso a paso, RFTP y diagramas
 ```
 

@@ -1,5 +1,11 @@
 # Guía paso a paso: construcción del núcleo y commits
 
+> **Nota (octubre de 2026):** el historial de Git se genera con `scripts/historial_1_nucleo` y
+> `scripts/historial_2_resto` (versiones `.bat` para Windows y `.sh` para Linux), que agrupan las tareas con los
+> códigos exactos de la hoja RFTP y no generan commits vacíos. Los comandos `git commit` de esta guía quedan como
+> referencia de qué ficheros corresponden a cada bloque; para crear el repositorio usa los scripts.
+
+
 Esta guía acompaña al código del proyecto. Cubre el **núcleo** del RFTP (R00 a R07 y R16) y está
 pensada para seguirse en orden. Cada bloque indica qué ficheros se añaden, qué comprobar y el
 commit que hay que hacer. Los mensajes de commit llevan el código RFTP para que el Gantt real sea

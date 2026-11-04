@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-10-18 · Consolidación del historial y ajustes
+
+### Corregido
+- Al modificar un presupuesto en borrador ya no se añade una línea vacía (`app.js`).
+- Administración tiene siempre todos los permisos, incluidos los añadidos después de ejecutar el seed
+  (`Auth::tiene`); el botón "Enviar presupuesto" desaparecía si no se relanzaba el seed.
+- Enlace "editar" junto a cada presupuesto en borrador en la ficha de la reparación.
+
+### Cambiado
+- Historial de Git: scripts `historial_1_nucleo` y `historial_2_resto` (`.bat` y `.sh`) con commits agrupados por
+  tareas de la hoja RFTP, sin commits vacíos. `v0.1-nucleo` = código de la primera entrega.
+- Hoja RFTP: horas reales del núcleo revisadas (74,5 h) y desviación calculada solo sobre tareas con horas reales.
+  R02F03T01, R14F03T01, R14F03T02, R16F04T01 y R16F05T01 constan como hechas (estaban en el código del núcleo).
+
 ## 2026-10-08 · Ajustes tras las primeras pruebas en local
 
 ### Añadido
@@ -19,6 +33,7 @@
 - **Página de avisos** rediseñada: filtro Todos / No leídos, indicador de no leído, botón que alterna
   "Marcar leído" / "Marcar no leído" y "Marcar todos" desactivado cuando no hay pendientes.
   Nueva ruta `/avisos/{id}/noleido`.
+- `database/migraciones/` para instalaciones ya existentes.
 
 ### Cambiado
 - **Regla de entrada en taller** endurecida: pasar a En reparación o Pendiente de repuesto exige garantía
