@@ -57,6 +57,29 @@ foreach ($estadosCfg['transiciones'] as [$origen, $destino, $rolesT]) {
     }
 }
 
+// Parámetros (solo se crean los que no existen: no pisa los valores configurados)
+$parametrosCfg = require BASE_PATH . '/config/parametros.php';
+$insP = $pdo->prepare('INSERT IGNORE INTO parametros (clave, valor, descripcion) VALUES (?, ?, ?)');
+foreach ($parametrosCfg as $clave => [$valor, $desc]) {
+    $insP->execute([$clave, $valor, $desc]);
+}
+
+// Plantillas de correo y reglas de notificación iniciales (solo si no hay ninguna)
+$plantillasCfg = require BASE_PATH . '/config/plantillas.php';
+if ((int) $pdo->query('SELECT COUNT(*) FROM plantillas_correo')->fetchColumn() === 0) {
+    $plantillas = [];
+    foreach ($plantillasCfg['plantillas'] as $clave => [$nombre, $asunto, $cuerpo]) {
+        $pdo->prepare('INSERT INTO plantillas_correo (nombre, asunto, cuerpo) VALUES (?, ?, ?)')->execute([$nombre, $asunto, $cuerpo]);
+        $plantillas[$clave] = (int) $pdo->lastInsertId();
+    }
+    foreach ($plantillasCfg['reglas'] as $codigo => $lista) {
+        foreach ($lista as [$dest, $plantilla]) {
+            $pdo->prepare('INSERT INTO reglas_notificacion (estado_id, plantilla_id, destinatario) VALUES (?, ?, ?)')
+                ->execute([$estados[$codigo], $plantillas[$plantilla], $dest]);
+        }
+    }
+}
+
 // Usuario administrador inicial
 $email = $argv[1] ?? 'admin@reparaciones.local';
 $pass  = $argv[2] ?? 'admin1234';

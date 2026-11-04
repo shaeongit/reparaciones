@@ -70,9 +70,9 @@ final class PresupuestoService
         if ($lineas === []) {
             throw new \DomainException('El presupuesto necesita al menos una línea.');
         }
-        $ivaPct = (float) Config::get('IVA_PCT', '21');
+        $ivaPct = (float) \App\Models\Parametro::get('iva_pct');
         $tot = self::calcular($lineas, $ivaPct);
-        $dias = (int) Config::get('PRESUPUESTO_VALIDEZ_DIAS', '15');
+        $dias = (int) \App\Models\Parametro::get('presupuesto_validez_dias');
 
         $pdo = Database::conexion();
         $pdo->beginTransaction();
@@ -110,7 +110,7 @@ final class PresupuestoService
         if ($lineas === []) {
             throw new \DomainException('El presupuesto necesita al menos una línea.');
         }
-        $ivaPct = (float) Config::get('IVA_PCT', '21');
+        $ivaPct = (float) \App\Models\Parametro::get('iva_pct');
         $tot = self::calcular($lineas, $ivaPct);
         $pdo = Database::conexion();
         $pdo->beginTransaction();
@@ -185,6 +185,10 @@ final class PresupuestoService
         $rol = $medio === 'enlace' ? 'sistema' : 'administracion';
         $texto = ($aprobado ? 'Presupuesto aprobado' : 'Presupuesto rechazado') . " ($medio)" . ($observaciones ? ': ' . $observaciones : '');
         (new ReparacionService())->cambiarEstado((int) $presupuesto['reparacion_id'], $aprobado ? 'REPARACION' : 'LISTO', $rol, $usuarioId, $medio, $texto);
+        if ($medio === 'enlace') {
+            $admins = array_map(function ($u) { return (int) $u['id']; }, (new \App\Models\Usuario())->porRol('administracion'));
+            NotificacionService::avisar($admins, (int) $presupuesto['reparacion_id'], 'El cliente ha ' . ($aprobado ? 'aprobado' : 'rechazado') . ' el presupuesto ' . $presupuesto['numero']);
+        }
         LogService::registrar('presupuesto.respuesta', 'Presupuesto ' . $presupuesto['numero'] . ' ' . ($aprobado ? 'aprobado' : 'rechazado') . " por $medio", $usuarioId, $ip);
     }
 }

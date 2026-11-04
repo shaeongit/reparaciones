@@ -9,7 +9,7 @@
 </head>
 <body class="bg-light">
 <main class="container py-5" style="max-width:720px">
-  <h1 class="h4 mb-4"><?= e(\App\Core\Config::get('APP_NOMBRE_EMPRESA', 'Servicio técnico')) ?></h1>
+  <h1 class="h4 mb-4"><?= e(\App\Models\Parametro::get('empresa_nombre')) ?></h1>
   <?= $contenido ?>
 </main>
 </body>

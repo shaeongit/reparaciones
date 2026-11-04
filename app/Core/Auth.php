@@ -52,6 +52,9 @@ final class Auth
         if ($u === null) {
             return false;
         }
+        if ((string) $u['rol'] === 'administracion') {
+            return true; // config/permisos.php: administración tiene todos los permisos ('*'), incluidos los añadidos después del seed
+        }
         $rolId = (int) $u['rol_id'];
         if (!isset(self::$permisos[$rolId])) {
             self::$permisos[$rolId] = (new Usuario())->permisosDeRol($rolId);

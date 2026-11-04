@@ -64,3 +64,35 @@ $router->post('/usuarios/{id}', 'UsuarioController', 'actualizar');
 $router->get('/actividad', 'ActividadController', 'index');
 
 $router->post('/reparaciones/{id}/garantia', 'ReparacionController', 'cambiarGarantia');
+
+// Documentos PDF, etiqueta QR y acceso por QR (R08, R09)
+$router->get('/reparaciones/{id}/pdf/consentimiento', 'DocumentoController', 'consentimiento');
+$router->get('/reparaciones/{id}/pdf/justificante', 'DocumentoController', 'justificante');
+$router->get('/reparaciones/{id}/etiqueta', 'DocumentoController', 'etiqueta');
+$router->get('/presupuestos/{id}/pdf', 'DocumentoController', 'presupuesto');
+$router->get('/r/{codigo}', 'DocumentoController', 'porCodigoPublico');
+
+// Imágenes (R10)
+$router->post('/reparaciones/{id}/imagenes', 'ImagenController', 'subir');
+$router->get('/imagenes/{id}', 'ImagenController', 'ver');
+$router->post('/imagenes/{id}/borrar', 'ImagenController', 'borrar');
+
+// Avisos internos (R12)
+$router->get('/avisos', 'AvisoController', 'index');
+$router->get('/avisos/json', 'AvisoController', 'json');
+$router->post('/avisos/{id}/leer', 'AvisoController', 'leer');
+$router->post('/avisos/{id}/noleido', 'AvisoController', 'noLeido');
+
+// Notificaciones por correo (R11)
+$router->get('/notificaciones', 'NotificacionController', 'index');
+$router->post('/notificaciones/reglas', 'NotificacionController', 'crearRegla');
+$router->post('/notificaciones/reglas/{id}/alternar', 'NotificacionController', 'alternarRegla');
+$router->post('/notificaciones/reglas/{id}/borrar', 'NotificacionController', 'borrarRegla');
+$router->get('/notificaciones/plantillas/{id}', 'NotificacionController', 'editarPlantilla');
+$router->post('/notificaciones/plantillas/{id}', 'NotificacionController', 'guardarPlantilla');
+
+// Informes (R15) y configuración (R17)
+$router->get('/informes', 'InformeController', 'index');
+$router->get('/informes/csv/{tabla}', 'InformeController', 'csv');
+$router->get('/configuracion', 'ConfiguracionController', 'index');
+$router->post('/configuracion', 'ConfiguracionController', 'guardar');

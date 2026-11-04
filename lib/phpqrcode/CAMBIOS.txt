@@ -1,0 +1,1 @@
+# Nota: phpqrcode.php lleva dos cambios de división entera (intdiv) para evitar avisos en PHP 8.x

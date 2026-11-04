@@ -1,0 +1,5 @@
+# Tareas programadas de la aplicación (ajusta la ruta y el usuario; instalar con: crontab -e)
+*/5 * * * *  php /var/www/reparaciones/scripts/cron/procesar_correos.php   >/dev/null 2>&1
+15  8 * * *  php /var/www/reparaciones/scripts/cron/avisos_tiempo.php      >/dev/null 2>&1
+30  2 * * *  php /var/www/reparaciones/scripts/cron/backup.php             >/dev/null 2>&1
+45  3 * * 0  php /var/www/reparaciones/scripts/cron/retencion_imagenes.php >/dev/null 2>&1
