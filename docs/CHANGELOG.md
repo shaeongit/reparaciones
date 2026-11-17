@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-11-17 · Pruebas de la segunda entrega
+
+### Corregido
+- `Config`: un comentario al final de una línea del `.env` (por ejemplo `MAIL_SECURE=   # vacío, tls o ssl`) se leía
+  como parte del valor. Ahora se ignora lo que sigue a ` #` cuando el valor no va entre comillas. Detectado en las
+  pruebas; cubierto por `tests/ConfigTest.php`. En `.env.example` el comentario pasa a su propia línea.
+- Cola de correos: con el SMTP caído, un correo pasaba a "error" tras 2 intentos en lugar de 3, porque MySQL/MariaDB
+  evalúan las asignaciones del `UPDATE` de izquierda a derecha y el estado se calculaba con `intentos` ya
+  incrementado (`Notificacion::marcarIntentoFallido`). Detectado en la prueba R13F01T01P01.
+
+### Añadido
+- `tests/funcional/recorrido_completo.sh`: pruebas funcionales del RFTP sobre la aplicación en marcha (recorrido
+  completo de una reparación y restricciones por rol), con el código de prueba en cada línea del resultado.
+- Hoja RFTP: columna "Referencia Git" rellenada desde el historial y pestaña "Pruebas" para registrar resultados.
+- README: cómo lanzar las pruebas y uso de inteligencia artificial en el desarrollo.
+- `.gitattributes`: los `.sh` se guardan siempre con saltos de línea de Linux.
+
 ## 2026-10-18 · Consolidación del historial y ajustes
 
 ### Corregido
