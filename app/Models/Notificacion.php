@@ -79,8 +79,10 @@ final class Notificacion extends Modelo
 
     public function marcarIntentoFallido(int $id, string $error, int $maxIntentos): void
     {
-        $this->db->prepare("UPDATE cola_correos SET intentos = intentos + 1, ultimo_error = ?,
-            estado = IF(intentos + 1 >= ?, 'error', 'pendiente') WHERE id = ?")->execute([mb_substr($error, 0, 255), $maxIntentos, $id]);
+        // MySQL/MariaDB evalúan las asignaciones de un UPDATE de izquierda a derecha: el estado se calcula
+        // ANTES de incrementar "intentos" para que intentos + 1 sea el número de este intento.
+        $this->db->prepare("UPDATE cola_correos SET estado = IF(intentos + 1 >= ?, 'error', 'pendiente'),
+            intentos = intentos + 1, ultimo_error = ? WHERE id = ?")->execute([$maxIntentos, mb_substr($error, 0, 255), $id]);
     }
 
     public function registroEnvios(int $limite = 100): array
