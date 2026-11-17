@@ -9,6 +9,10 @@
 - Cola de correos: con el SMTP caído, un correo pasaba a "error" tras 2 intentos en lugar de 3, porque MySQL/MariaDB
   evalúan las asignaciones del `UPDATE` de izquierda a derecha y el estado se calculaba con `intentos` ya
   incrementado (`Notificacion::marcarIntentoFallido`). Detectado en la prueba R13F01T01P01.
+- Zona horaria: con el servidor en UTC (habitual en servidores y en el contenedor de MariaDB de Docker), `NOW()` de
+  MariaDB iba una hora por detrás de PHP (`APP_TIMEZONE`), así que el bloqueo por intentos fallidos caducaba antes de
+  empezar y las horas guardadas con `NOW()` salían desfasadas. `Database` fija ahora la zona de la sesión de MariaDB
+  a la de `APP_TIMEZONE`. Detectado en la prueba R01F01T03P01 al instalar en una máquina limpia en UTC.
 
 ### Añadido
 - `tests/funcional/recorrido_completo.sh`: pruebas funcionales del RFTP sobre la aplicación en marcha (recorrido
