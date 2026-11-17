@@ -43,7 +43,12 @@
       <form method="post" action="<?= url('presupuestos/' . $p['id'] . '/nueva-version') ?>"><?= csrf_field() ?><button class="btn btn-outline-secondary w-100">Crear nueva versión</button></form>
     </div></div>
     <?php endif; ?>
-    <?php if ($p['estado'] === 'borrador' && $puede('presupuestos.enviar')): ?>
+    <?php if ($p['estado'] === 'borrador' && $puede('presupuestos.enviar') && !\App\Services\PresupuestoService::reparacionPermiteEnvio($rep)): ?>
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6">Enviar al cliente</h2>
+      <p class="small text-muted mb-0">Para enviarlo, la reparación tiene que estar en "Pendiente de presupuesto" (ahora está en "<?= e($rep['estado_nombre']) ?>"). Cambia antes el estado desde la ficha de la reparación.</p>
+    </div></div>
+    <?php elseif ($p['estado'] === 'borrador' && $puede('presupuestos.enviar')): ?>
     <div class="card mb-3 border-primary"><div class="card-body">
       <h2 class="h6">Enviar al cliente</h2>
       <p class="small text-muted">Se generará un enlace seguro de un solo uso y la reparación pasará a "Pendiente de aprobación".</p>

@@ -35,7 +35,8 @@ final class PublicoController extends Controller
             (new PresupuestoService())->responder($p, $aprobado, 'enlace', null, $this->request->ip());
             $resultado = $aprobado ? 'aprobado' : 'rechazado';
         } catch (\DomainException $e) {
-            $resultado = 'invalido';
+            LogService::registrar('presupuesto.respuesta_fallida', 'Presupuesto ' . $p['numero'] . ': ' . $e->getMessage(), null, $this->request->ip());
+            $resultado = 'error';
         }
         $rep = (new Reparacion())->buscar((int) $p['reparacion_id']);
         return View::render('publico/presupuesto', ['p' => $p, 'rep' => $rep, 'lineas' => [], 'resultado' => $resultado, 'token' => $token], 'layout_publico');

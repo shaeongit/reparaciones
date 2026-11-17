@@ -13,6 +13,13 @@
   MariaDB iba una hora por detrás de PHP (`APP_TIMEZONE`), así que el bloqueo por intentos fallidos caducaba antes de
   empezar y las horas guardadas con `NOW()` salían desfasadas. `Database` fija ahora la zona de la sesión de MariaDB
   a la de `APP_TIMEZONE`. Detectado en la prueba R01F01T03P01 al instalar en una máquina limpia en UTC.
+- Presupuestos: se podía enviar un presupuesto con la reparación en un estado distinto de "Pendiente de presupuesto"
+  (p. ej. "En diagnóstico"). Al aprobarlo el cliente, el presupuesto quedaba aprobado pero la reparación no podía pasar
+  a "En reparación" y la página pública mostraba "El enlace no es válido". Ahora solo se envía desde "Pendiente de
+  presupuesto" (o "Pendiente de aprobación" para una nueva versión), la ficha explica por qué no se puede enviar, y la
+  respuesta del cliente se comprueba antes de guardar nada: si la reparación no está pendiente de aprobación, no se
+  registra, el enlace sigue sin usar y el cliente ve un aviso para contactar con el servicio técnico. Detectado al hacer
+  las capturas de la página pública (prueba R07F03T01P01); el script funcional comprueba ahora el bloqueo del envío.
 
 ### Añadido
 - `tests/funcional/recorrido_completo.sh`: pruebas funcionales del RFTP sobre la aplicación en marcha (recorrido

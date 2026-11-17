@@ -171,7 +171,13 @@ fi
 R3=$(q "SELECT r.id FROM reparaciones r JOIN estados e ON e.id=r.estado_id WHERE e.codigo IN ('DIAGNOSTICO','PTE_PRESUP') AND r.id NOT IN ($RID,${R2:-0}) LIMIT 1")
 if [ -n "$R3" ]; then
   code $A -d "_csrf=$KA&lineas[0][tipo]=pieza&lineas[0][concepto]=Batería&lineas[0][cantidad]=1&lineas[0][precio_unitario]=50" "$U/reparaciones/$R3/presupuestos" >/dev/null
-  P3=$(q "SELECT MAX(id) FROM presupuestos WHERE reparacion_id=$R3"); code $A -d "_csrf=$KA" "$U/presupuestos/$P3/enviar" >/dev/null
+  P3=$(q "SELECT MAX(id) FROM presupuestos WHERE reparacion_id=$R3")
+  if [ "$(q "SELECT e.codigo FROM reparaciones r JOIN estados e ON e.id=r.estado_id WHERE r.id=$R3")" = "DIAGNOSTICO" ]; then
+    code $A -d "_csrf=$KA" "$U/presupuestos/$P3/enviar" >/dev/null
+    chk "R07F02T01P01 no se envía si la reparación no está en Pendiente de presupuesto" "$(q "SELECT estado FROM presupuestos WHERE id=$P3")" "borrador"
+    code $A -d "_csrf=$KA&estado=PTE_PRESUP" "$U/reparaciones/$R3/estado" >/dev/null
+  fi
+  code $A -d "_csrf=$KA" "$U/presupuestos/$P3/enviar" >/dev/null
   q "UPDATE presupuestos SET valido_hasta=DATE_SUB(CURDATE(), INTERVAL 1 DAY) WHERE id=$P3"
   code $A "$U/presupuestos/$P3" >/dev/null
   chk "R07F01T03P01 presupuesto vencido pasa a caducado" "$(q "SELECT estado FROM presupuestos WHERE id=$P3")" "caducado"

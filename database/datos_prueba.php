@@ -111,7 +111,7 @@ foreach ($creadas as [$rid, $k]) {
             ['tipo' => 'mano_obra', 'concepto' => 'Mano de obra (1 h)', 'cantidad' => 1, 'precio_unitario' => 35],
         ], $admin);
         $p = (new \App\Models\Presupuesto())->buscar($pid);
-        $presupuestos->enviar($p, $rep, $admin);
+        $presupuestos->enviar($p, (new \App\Models\Reparacion())->buscar($rid), $admin);   // estado actual: PTE_PRESUP
         if ($paso === 3) { continue; }                                                 // PTE_APROB
         $p = (new \App\Models\Presupuesto())->buscar($pid);
         $presupuestos->responder($p, $paso !== 9, $paso % 2 ? 'telefono' : 'presencial', $admin, '127.0.0.1', 'Registrado en datos de prueba');
