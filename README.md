@@ -55,9 +55,13 @@ Para Apache en producción, ver `docs/INSTALACION.md`.
 ## Pruebas
 
 ```bash
-composer install            # instala PHPUnit 9 (o descarga phpunit-9.phar)
-vendor/bin/phpunit          # o: php phpunit-9.phar
+php phpunit-9.phar                                   # pruebas unitarias (o vendor/bin/phpunit)
+bash tests/funcional/recorrido_completo.sh           # pruebas funcionales del RFTP con la aplicación arrancada
 ```
+
+Las pruebas funcionales recorren el flujo completo (alta, documentos, diagnóstico, presupuesto, aprobación,
+entrega y cierre) y comprueban las restricciones por rol. Cada línea del resultado lleva el código de la prueba
+del RFTP. Usan la base de datos configurada en `.env`: ejecútalas solo sobre una base de datos de pruebas.
 
 ## Estructura
 
@@ -76,6 +80,12 @@ lib/              Librerías externas empaquetadas (Dompdf, PHPMailer, phpqrcode
 storage/          Imágenes, copias de seguridad y logs (fuera del DocumentRoot)
 docs/             Manual de instalación, guía paso a paso, RFTP y diagramas
 ```
+
+## Uso de inteligencia artificial
+
+En el desarrollo se ha utilizado Claude (Anthropic) como asistente: generación de código base, diagramas,
+revisión y redacción de documentación. Todo el código se ha revisado y validado con las pruebas unitarias y
+funcionales descritas arriba y con las pruebas del RFTP.
 
 ## Licencia
 
