@@ -23,8 +23,29 @@ final class Config
                 continue;
             }
             [$clave, $valor] = explode('=', $linea, 2);
-            self::$valores[trim($clave)] = trim($valor, " \t\"'");
+            self::$valores[trim($clave)] = self::limpiarValor($valor);
         }
+    }
+
+    /**
+     * Valor sin comillas envolventes. Si no va entre comillas, se ignora lo que sigue a un
+     * " #" (comentario al final de la línea): MAIL_SECURE=   # vacío  ->  "".
+     */
+    private static function limpiarValor(string $valor): string
+    {
+        $valor = trim($valor);
+        if ($valor !== '' && ($valor[0] === '"' || $valor[0] === "'")) {
+            $fin = strpos($valor, $valor[0], 1);
+            return $fin === false ? substr($valor, 1) : substr($valor, 1, $fin - 1);
+        }
+        if ($valor !== '' && $valor[0] === '#') {
+            return '';
+        }
+        $pos = strpos($valor, ' #');
+        if ($pos === false) {
+            $pos = strpos($valor, "\t#");
+        }
+        return trim($pos === false ? $valor : substr($valor, 0, $pos));
     }
 
     /** @return mixed */
