@@ -27,6 +27,8 @@ destino() { curl -s -o /dev/null -w '%{redirect_url}' "$@" | sed 's#.*/##'; }
 estado() { q "SELECT e.codigo FROM reparaciones r JOIN estados e ON e.id=r.estado_id WHERE r.id=$1"; }
 opciones() { grep -o '<option value="[A-Z_]*"' "$1" | sed 's/.*="//;s/"//' | grep -v '^$' | tr '\n' ' '; }
 SUF=$(date +%s)
+# Teléfono de prueba siempre de 9 dígitos (con 600$((SUF % 1000000)) salían 8 cuando el resto era menor que 100000)
+TEL=$(printf '6%08d' $((SUF % 100000000)))
 echo "Pruebas funcionales · $(date '+%Y-%m-%d %H:%M:%S') · $U"
 echo
 
@@ -59,12 +61,12 @@ chk "R14F01T01P01 el listado del técnico solo tiene las suyas" "$(grep -o 'href
 
 # --- R02 / R03 / R04: clientes, equipos y reparación --------------------------
 KC=$(csrf $C /clientes/nuevo)
-code $C -d "_csrf=$KC&nombre=Cliente Prueba $SUF&telefono=600$((SUF % 1000000))&email=no-es-un-email" "$U/clientes" >/dev/null
+code $C -d "_csrf=$KC&nombre=Cliente Prueba $SUF&telefono=$TEL&email=no-es-un-email" "$U/clientes" >/dev/null
 chk "R02F01T01P01 email inválido rechazado" "$(grep -c 'formato válido' $T/o.html | sed 's/[1-9][0-9]*/si/')" "si"
-code $C -d "_csrf=$KC&nombre=Cliente Prueba $SUF&telefono=600$((SUF % 1000000))&email=prueba$SUF@example.com&direccion=Calle Uno 1" "$U/clientes" >/dev/null
+code $C -d "_csrf=$KC&nombre=Cliente Prueba $SUF&telefono=$TEL&email=prueba$SUF@example.com&direccion=Calle Uno 1" "$U/clientes" >/dev/null
 CID=$(q "SELECT id FROM clientes WHERE email='prueba$SUF@example.com'")
 chk "R02F01T01P01 alta de cliente" "$([ -n "$CID" ] && echo si)" "si"
-code $C "$U/clientes?q=$((SUF % 1000000))" >/dev/null
+code $C "$U/clientes?q=${TEL:3}" >/dev/null
 chk "R02F02T01P01 búsqueda por fragmento del teléfono" "$(grep -c "Cliente Prueba $SUF" $T/o.html | sed 's/[1-9][0-9]*/si/')" "si"
 code $C -d "_csrf=$KC&tipo=Portátil&marca=HP&modelo=ProBook 450&num_serie=SN$SUF" "$U/clientes/$CID/equipos" >/dev/null
 EID=$(q "SELECT id FROM equipos WHERE num_serie='SN$SUF'")
