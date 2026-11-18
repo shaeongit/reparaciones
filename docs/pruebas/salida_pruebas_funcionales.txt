@@ -1,4 +1,4 @@
-Pruebas funcionales · 2026-11-17 23:14:28 · http://reparaciones.local
+Pruebas funcionales · 2026-11-18 22:25:23 · http://reparaciones.local
 
 OK     R00F02T01P01 ruta inexistente devuelve 404
 OK     R01F01T01P01 contraseñas guardadas con bcrypt
