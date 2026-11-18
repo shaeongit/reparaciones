@@ -34,6 +34,7 @@ final class Database
             // NOW() de MariaDB debe usar la misma zona horaria que PHP (APP_TIMEZONE). Si el servidor está en UTC,
             // las fechas guardadas con NOW() y comparadas con time() en PHP (bloqueo de login, caducidades) no cuadran.
             $zona = new \DateTimeZone((string) Config::get('APP_TIMEZONE', 'Europe/Madrid'));
+            date_default_timezone_set($zona->getName()); // también en los scripts de consola (seed, datos de prueba)
             self::$pdo->exec("SET time_zone = '" . (new \DateTime('now', $zona))->format('P') . "'");
         }
         return self::$pdo;
