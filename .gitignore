@@ -11,3 +11,6 @@
 /storage/backups/*
 !/storage/backups/.gitkeep
 *.bat
+# Certificados y claves (nunca al repositorio)
+*.pem
+*.key

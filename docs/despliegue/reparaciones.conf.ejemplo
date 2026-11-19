@@ -1,0 +1,7 @@
+# Sitio HTTP de la aplicación: solo redirige a HTTPS.
+# Copiar a /etc/apache2/sites-available/reparaciones.conf y activar con: sudo a2ensite reparaciones
+# (Sin HTTPS configurado, usar el bloque <Directory> del sitio HTTPS en lugar de la redirección.)
+<VirtualHost *:80>
+    ServerName reparaciones.local
+    Redirect permanent / https://reparaciones.local/
+</VirtualHost>

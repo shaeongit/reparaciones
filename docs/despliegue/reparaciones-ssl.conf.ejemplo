@@ -1,0 +1,22 @@
+# Sitio HTTPS de la aplicación (tarea R16F02T01).
+# Copiar a /etc/apache2/sites-available/reparaciones-ssl.conf y activar con:
+#   sudo a2enmod ssl && sudo a2ensite reparaciones-ssl && sudo systemctl reload apache2
+# El certificado y su clave se generan en el servidor con mkcert (ver docs/INSTALACION.md) y se guardan en
+# /etc/ssl/reparaciones, fuera del proyecto. Nunca se suben al repositorio.
+# Con un dominio público, certbot (Let's Encrypt) genera este mismo bloque con sus propias rutas.
+<VirtualHost *:443>
+    ServerName reparaciones.local
+    DocumentRoot /var/www/reparaciones/public
+
+    <Directory /var/www/reparaciones/public>
+        AllowOverride All
+        Require all granted
+    </Directory>
+
+    SSLEngine on
+    SSLCertificateFile    /etc/ssl/reparaciones/reparaciones.local.pem
+    SSLCertificateKeyFile /etc/ssl/reparaciones/reparaciones.local-key.pem
+
+    ErrorLog ${APACHE_LOG_DIR}/reparaciones-error.log
+    CustomLog ${APACHE_LOG_DIR}/reparaciones-access.log combined
+</VirtualHost>
