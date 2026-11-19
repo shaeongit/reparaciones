@@ -1,5 +1,7 @@
 <?php if ($resultado === 'invalido'): ?>
   <div class="alert alert-danger">El enlace no es válido.</div>
+<?php elseif ($resultado === 'error'): ?>
+  <div class="alert alert-warning">No se ha podido registrar su respuesta en este momento. Por favor, póngase en contacto con el servicio técnico.</div>
 <?php elseif ($resultado === 'caducado'): ?>
   <div class="alert alert-warning">Este enlace ha caducado. Póngase en contacto con el servicio técnico.</div>
 <?php elseif ($resultado === 'usado'): ?>

@@ -145,10 +145,24 @@ final class PresupuestoService
      * Marca el presupuesto como enviado, genera el token y encola el correo.
      * Devuelve el enlace público (token en claro) para mostrarlo una sola vez.
      */
+    /** Estados de la reparación desde los que se puede enviar un presupuesto (PTE_APROB: reenvío de una nueva versión). */
+    public const ESTADOS_ENVIO = ['PTE_PRESUP', 'PTE_APROB'];
+
+    public static function reparacionPermiteEnvio(array $reparacion): bool
+    {
+        return in_array($reparacion['estado_codigo'] ?? '', self::ESTADOS_ENVIO, true);
+    }
+
     public function enviar(array $presupuesto, array $reparacion, ?int $usuarioId): string
     {
         if (!in_array($presupuesto['estado'], ['borrador', 'enviado'], true)) {
             throw new \DomainException('Solo se pueden enviar presupuestos en borrador.');
+        }
+        // Sin esta comprobación, un presupuesto enviado con la reparación en otro estado (p. ej. Diagnóstico) quedaba
+        // aprobado por el cliente pero la reparación no podía pasar a "En reparación".
+        if (!self::reparacionPermiteEnvio($reparacion)) {
+            throw new \DomainException('Para enviar el presupuesto, la reparación tiene que estar en "Pendiente de presupuesto" (ahora está en "'
+                . ($reparacion['estado_nombre'] ?? $reparacion['estado_codigo'] ?? '?') . '").');
         }
         $token = self::generarToken();
         $expira = date('Y-m-d H:i:s', strtotime($presupuesto['valido_hasta'] . ' 23:59:59') + self::TOKEN_HORAS_EXTRA * 3600);
@@ -179,6 +193,12 @@ final class PresupuestoService
     {
         if ($presupuesto['estado'] !== 'enviado') {
             throw new \DomainException('El presupuesto no está pendiente de respuesta.');
+        }
+        // Se comprueba ANTES de guardar nada: si la reparación no está pendiente de aprobación, la respuesta no se
+        // registra (el enlace sigue sin usar) en lugar de quedar el presupuesto aprobado y la reparación sin moverse.
+        $rep = (new \App\Models\Reparacion())->buscar((int) $presupuesto['reparacion_id']);
+        if ($rep === null || $rep['estado_codigo'] !== 'PTE_APROB') {
+            throw new \DomainException('La reparación no está pendiente de aprobación.');
         }
         $modelo = new Presupuesto();
         $modelo->registrarRespuesta((int) $presupuesto['id'], $aprobado ? 'aprobado' : 'rechazado', $medio, $ip, $usuarioId);

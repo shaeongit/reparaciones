@@ -1,0 +1,47 @@
+PHPUnit 9.6.39 by Sebastian Bergmann and contributors.
+
+Config (Tests\Config)
+ ✔ Comentarios y comillas
+
+Csv (Tests\Csv)
+ ✔ Formato csv
+
+Maquina Estados
+ ✔ Tecnico puede iniciar diagnostico
+ ✔ Comercial no puede iniciar diagnostico
+ ✔ No se puede saltar de recibido a entregado
+ ✔ Solo administracion envia presupuesto
+ ✔ Aprobacion por enlace usa rol sistema
+ ✔ Entrega solo desde listo
+ ✔ Estado final no tiene salidas
+ ✔ Destinos para tecnico en reparacion
+ ✔ Estado desconocido nunca transiciona
+ ✔ Todos los estados salvo cerrado son alcanzables
+
+Notificacion Plantilla (Tests\NotificacionPlantilla)
+ ✔ Sustituye todas las variables
+ ✔ Variable desconocida se deja tal cual
+ ✔ No interpreta llaves dentro de los valores
+
+Presupuesto Calculo
+ ✔ Calculo simple
+ ✔ Redondeo a dos decimales
+ ✔ Cantidades decimales
+ ✔ Sin lineas es cero
+ ✔ Valores recibidos como texto
+
+Presupuesto Token
+ ✔ Token generado es aleatorio y solo se guarda el hash
+ ✔ Token valido
+ ✔ Token alterado
+ ✔ Token con formato incorrecto
+ ✔ Token caducado
+ ✔ Token reutilizado
+
+Qr Service (Tests\QrService)
+ ✔ Genera svg cuadrado
+ ✔ Contenidos distintos producen qr distintos
+
+Time: 00:00.017, Memory: 24.97 MB
+
+OK (28 tests, 71 assertions)

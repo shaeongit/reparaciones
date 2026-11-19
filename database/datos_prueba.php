@@ -82,7 +82,7 @@ foreach ($datosClientes as $i => [$nombre, $tel, $email, $nif, $dir]) {
             'equipo_id'  => $eid,
             'problema'   => $problemas[$n % count($problemas)],
             'accesorios' => $n % 2 ? 'Cargador' : null,
-            'garantia'   => $n === 3 ? 1 : 0,
+            'garantia'   => $n === 4 ? 1 : 0,   // la 4 entra en taller por garantía; la 3 queda en Pendiente de aprobación
             'tecnico_id' => $n % 3 === 2 ? $tecnico2 : $tecnico,
         ], $comercial);
         $creadas[] = [$rid, $n];
@@ -111,7 +111,7 @@ foreach ($creadas as [$rid, $k]) {
             ['tipo' => 'mano_obra', 'concepto' => 'Mano de obra (1 h)', 'cantidad' => 1, 'precio_unitario' => 35],
         ], $admin);
         $p = (new \App\Models\Presupuesto())->buscar($pid);
-        $presupuestos->enviar($p, $rep, $admin);
+        $presupuestos->enviar($p, (new \App\Models\Reparacion())->buscar($rid), $admin);   // estado actual: PTE_PRESUP
         if ($paso === 3) { continue; }                                                 // PTE_APROB
         $p = (new \App\Models\Presupuesto())->buscar($pid);
         $presupuestos->responder($p, $paso !== 9, $paso % 2 ? 'telefono' : 'presencial', $admin, '127.0.0.1', 'Registrado en datos de prueba');
@@ -127,5 +127,15 @@ foreach ($creadas as [$rid, $k]) {
     $servicio->cambiarEstado($rid, 'ENTREGADO', 'comercial', $comercial, 'web', 'Entregado al cliente');
     $servicio->cambiarEstado($rid, 'CERRADO', 'administracion', $admin, 'web', 'Cierre');
 }
-echo "Datos de prueba cargados: " . count($datosClientes) . " clientes, $n equipos y reparaciones.\n";
+// Una reparación más, en garantía, que el cliente no recoge: Abandonado (así hay reparaciones en los 10 estados)
+$primera = (new \App\Models\Reparacion())->buscar($creadas[0][0]);
+$rid = $servicio->crear(['equipo_id' => (int) $primera['equipo_id'], 'problema' => 'Revisión tras reparación anterior',
+    'accesorios' => null, 'garantia' => 1, 'tecnico_id' => $tecnico], $comercial);
+$servicio->cambiarEstado($rid, 'DIAGNOSTICO', 'tecnico', $tecnico, 'web', 'Inicio del diagnóstico');
+$servicio->cambiarEstado($rid, 'REPARACION', 'tecnico', $tecnico, 'web', 'En garantía');
+$servicio->cambiarEstado($rid, 'LISTO', 'tecnico', $tecnico, 'web', 'Reparación finalizada');
+$servicio->cambiarEstado($rid, 'ABANDONADO', 'administracion', $admin, 'web', 'El cliente no ha recogido el equipo');
+$n++;
+
+echo "Datos de prueba cargados: " . count($datosClientes) . " clientes, " . ($n - 1) . " equipos y $n reparaciones (una en cada estado).\n";
 echo "Usuarios (contraseña demo1234): " . implode(', ', array_keys($ids)) . "\n";
