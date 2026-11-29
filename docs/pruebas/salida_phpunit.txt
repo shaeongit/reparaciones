@@ -42,6 +42,6 @@ Qr Service (Tests\QrService)
  ✔ Genera svg cuadrado
  ✔ Contenidos distintos producen qr distintos
 
-Time: 00:00.019, Memory: 24.97 MB
+Time: 00:00.021, Memory: 24.97 MB
 
 OK (28 tests, 71 assertions)
