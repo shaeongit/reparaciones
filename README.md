@@ -31,7 +31,7 @@ en un servicio técnico. Proyecto intermodular del ciclo de Desarrollo de Aplica
 
 | Componente | Versión mínima |
 |---|---|
-| PHP | 7.3 (probado también en 8.3) con extensiones `pdo_mysql`, `mbstring`, `json` |
+| PHP | 7.3 (probado en 7.3.33 y 8.3.6). Recomendado 8.3 o superior: 7.3 ya no recibe parches de seguridad. Extensiones `pdo_mysql`, `mbstring`, `json`, `dom` (Dompdf) y `fileinfo` (imágenes) |
 | MariaDB / MySQL | 10.4 / 5.7 |
 | Servidor web | Apache 2.4 con `mod_rewrite` (o el servidor de desarrollo de PHP) |
 | Composer | opcional, solo para PHPUnit |

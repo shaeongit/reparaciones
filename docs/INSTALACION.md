@@ -176,5 +176,8 @@ docker compose up -d --build
 docker compose exec web php database/seed.php admin@demo.es Admin1234
 docker compose exec web php database/datos_prueba.php
 ```
-Para comprobar la compatibilidad con la versión mínima: `PHP_VERSION=7.3 docker compose up -d --build`.
+Para comprobar la compatibilidad con la versión mínima: `PHP_VERSION=7.3 docker compose up -d --build`. Comprobado el
+29/11/2026 con la imagen `php:7.3-apache` (PHP 7.3.33): sintaxis de los 107 ficheros, PHPUnit, el script funcional
+completo y las tareas programadas sin errores ni avisos de PHP. La salida está en `docs/pruebas/salida_php73.txt`.
+Para producción se recomienda PHP 8.3 o superior, que sigue recibiendo parches de seguridad.
 Mailpit queda en `http://localhost:8025`. El despliegue en producción sigue siendo el de las secciones 1 a 5.

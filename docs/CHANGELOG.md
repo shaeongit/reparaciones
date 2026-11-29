@@ -1,5 +1,42 @@
 # Changelog
 
+## 2026-11-29 · Desbloqueo de cuentas y prueba en PHP 7.3
+
+### Añadido
+- Usuarios: la lista muestra hasta qué hora está bloqueada una cuenta por intentos fallidos y un botón **Desbloquear**
+  (`POST /usuarios/{id}/desbloquear`), solo con el permiso de gestionar usuarios y con token CSRF. Queda en el registro
+  de actividad (`usuario.desbloqueado`). Antes había que esperar a que caducara el bloqueo o tocar la base de datos.
+  Prueba R01F01T03P02 en el script funcional (93 comprobaciones).
+- `docs/pruebas/salida_php73.txt`: batería completa en un contenedor `php:7.3-apache` (PHP 7.3.33). Sintaxis, PHPUnit
+  (28 tests), script funcional (93 correctas, 0 fallos) y tareas programadas con Mailpit, sin avisos de PHP en el log.
+
+### Cambiado
+- README: versión mínima 7.3 comprobada y recomendación de PHP 8.3 o superior (soporte de seguridad); añadidas las
+  extensiones `dom` y `fileinfo`.
+- Hoja RFTP: cinco pruebas nuevas (84), R00F01T03P01 superada y horas reales de las correcciones (148,5 h).
+
+## 2026-11-22 · Revisión del tutor tras la segunda entrega
+
+### Corregido
+- Presupuestos: el envío y la respuesta del cliente guardaban el cambio del presupuesto y el cambio de estado de la
+  reparación en operaciones separadas. Si fallaba la segunda, el presupuesto quedaba enviado o aprobado con la
+  reparación en el estado anterior; y si el cliente pulsaba el botón varias veces a la vez (o desde dos pestañas), se
+  podían registrar dos respuestas. Ahora `PresupuestoService::enviar()` y `responder()` hacen todo en una sola
+  transacción que bloquea la fila del presupuesto y la de la reparación (`SELECT ... FOR UPDATE`) y vuelve a comprobar
+  los estados dentro de ella; el registro de actividad y los correos se generan después del commit. Para eso
+  `ReparacionService` separa el cambio de estado (`aplicarCambioEstado`, dentro de la transacción) de lo que va después
+  (`despuesDeCambiarEstado`). Si algo falla no se guarda nada y el usuario ve un aviso para reintentar. Observación del
+  tutor; con el código anterior la prueba de respuestas simultáneas registraba a veces dos o tres respuestas.
+- Página pública del presupuesto: el formulario de aceptar o rechazar no llevaba token CSRF, a diferencia del resto de
+  formularios. Ahora lo lleva; sin token válido no se registra nada, se anota `csrf.invalido` y el cliente vuelve a
+  ver el presupuesto con un aviso. Quien responde tarde (el presupuesto ya tiene respuesta) ve "ya tiene una
+  respuesta" en lugar de un error. Observación del tutor.
+
+### Añadido
+- `tests/funcional/recorrido_completo.sh`: pruebas R07F02T01P02 (fallo a mitad del envío), R07F03T01P02 (respuesta sin
+  token CSRF), R07F03T01P03 (fallo a mitad de la respuesta) y R07F03T01P04 (cuatro respuestas simultáneas). Los fallos
+  se provocan con un trigger temporal de MariaDB. El script pasa de 86 a 90 comprobaciones.
+
 ## 2026-11-17 · Pruebas de la segunda entrega
 
 ### Corregido
