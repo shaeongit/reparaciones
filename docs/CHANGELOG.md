@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026-11-29 · Desbloqueo de cuentas y prueba en PHP 7.3
+## 2026-11-29 · Desbloqueo de cuentas, prueba en PHP 7.3 y HTTPS
 
 ### Añadido
 - Usuarios: la lista muestra hasta qué hora está bloqueada una cuenta por intentos fallidos y un botón **Desbloquear**
@@ -11,9 +11,14 @@
   (28 tests), script funcional (93 correctas, 0 fallos) y tareas programadas con Mailpit, sin avisos de PHP en el log.
 
 ### Cambiado
+- Despliegue en el servidor de pruebas con HTTPS: certificado de mkcert para `reparaciones.local` y redirección 301
+  de HTTP a HTTPS (R16F02T01). Evidencias C48, C48b y `docs/pruebas/salida_https.txt`.
+- `docs/INSTALACION.md` (5.3) y `.env.example`: aviso de que con HTTPS `APP_URL` tiene que empezar por `https://`;
+  si no, el navegador bloquea el CSS y el JavaScript por contenido mixto y la página se ve sin estilos.
 - README: versión mínima 7.3 comprobada y recomendación de PHP 8.3 o superior (soporte de seguridad); añadidas las
   extensiones `dom` y `fileinfo`.
-- Hoja RFTP: cinco pruebas nuevas (84), R00F01T03P01 superada y horas reales de las correcciones (148,5 h).
+- Hoja RFTP: cinco pruebas nuevas (84, todas superadas), R00F01T03P01 superada, horas reales del botón Desbloquear y
+  R16F02T01 (HTTPS con mkcert) hecha: 79 de 79 tareas, 146,5 h reales.
 
 ## 2026-11-22 · Revisión del tutor tras la segunda entrega
 

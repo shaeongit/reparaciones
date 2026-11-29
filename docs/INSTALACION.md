@@ -118,13 +118,17 @@ certbot obtiene el certificado, configura el sitio de Apache por el 443 y la red
 
 ### 5.3 Después, en los dos casos
 
-En `.env`, `APP_URL` debe empezar por `https://` (`https://reparaciones.local` o `https://tudominio.es`) para que
-los enlaces de los correos, del presupuesto y del QR usen HTTPS. La cookie de sesión se marca como `Secure` sola
-cuando la conexión es HTTPS. Comprueba:
+**Imprescindible:** en `.env`, `APP_URL` tiene que empezar por `https://` (`https://reparaciones.local` o
+`https://tudominio.es`). La aplicación construye con `APP_URL` todas las rutas: CSS, JavaScript, formularios, enlaces
+de los correos, del presupuesto y del QR. Si se queda en `http://`, al entrar por HTTPS el navegador bloquea el CSS y
+el JavaScript por ser contenido mixto: la página se ve sin estilos y el login enviaría la contraseña sin cifrar. No hace
+falta reiniciar Apache, porque el `.env` se lee en cada petición; basta con recargar con Ctrl+F5. La cookie de sesión
+se marca como `Secure` sola cuando la conexión es HTTPS. Comprueba:
 
 ```bash
 curl -sI http://reparaciones.local/login | head -3                          # 301 hacia https://
 curl -s -o /dev/null -w "%{http_code}\n" https://reparaciones.local/login   # 200, sin errores de certificado
+curl -s https://reparaciones.local/login | grep -o 'href="[^"]*bootstrap.min.css"'   # tiene que empezar por https://
 ```
 
 ## 5b. Correo y tareas programadas
