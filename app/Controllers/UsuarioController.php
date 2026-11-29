@@ -17,6 +17,19 @@ final class UsuarioController extends Controller
         return $this->vista('usuarios/index', ['usuarios' => (new Usuario())->listar()]);
     }
 
+    /** Quita el bloqueo por intentos fallidos antes de que caduque (solo con el permiso de gestionar usuarios). */
+    public function desbloquear(string $id): string
+    {
+        $this->requierePermiso('usuarios.gestionar');
+        $this->requiereCsrf();
+        $modelo = new Usuario();
+        $u = $modelo->buscar((int) $id) ?? $this->noEncontrado('Usuario no encontrado');
+        $modelo->reiniciarIntentos((int) $u['id']);
+        LogService::registrar('usuario.desbloqueado', 'Desbloqueado el usuario ' . $u['email']);
+        Session::flash('success', 'Usuario ' . $u['email'] . ' desbloqueado.');
+        return $this->redirigir('/usuarios');
+    }
+
     public function crear(): string
     {
         $this->requierePermiso('usuarios.gestionar');

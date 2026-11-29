@@ -61,6 +61,7 @@ $router->get('/usuarios/nuevo', 'UsuarioController', 'crear');
 $router->post('/usuarios', 'UsuarioController', 'guardar');
 $router->get('/usuarios/{id}/editar', 'UsuarioController', 'editar');
 $router->post('/usuarios/{id}', 'UsuarioController', 'actualizar');
+$router->post('/usuarios/{id}/desbloquear', 'UsuarioController', 'desbloquear');
 $router->get('/actividad', 'ActividadController', 'index');
 
 $router->post('/reparaciones/{id}/garantia', 'ReparacionController', 'cambiarGarantia');
