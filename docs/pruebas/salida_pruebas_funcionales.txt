@@ -1,4 +1,4 @@
-Pruebas funcionales · 2026-11-18 22:25:23 · http://reparaciones.local
+Pruebas funcionales · 2026-11-29 01:33:55 · http://reparaciones.local
 
 OK     R00F02T01P01 ruta inexistente devuelve 404
 OK     R01F01T01P01 contraseñas guardadas con bcrypt
@@ -11,6 +11,9 @@ OK     R01F01T02P01 login comercial
 OK     R01F01T02P01 login técnico
 OK     R01F03T01P01 técnico en /usuarios -> 403
 OK     R01F03T01P01 técnico en /configuracion -> 403
+OK     R01F01T03P02 administración ve la cuenta bloqueada con el botón Desbloquear
+OK     R01F01T03P02 un técnico no puede desbloquear -> 403
+OK     R01F01T03P02 administración desbloquea la cuenta
 OK     R01F05T01P01 acceso denegado en el registro
 OK     R14F01T01P01 técnico no abre una reparación ajena (403)
 OK     R14F01T01P01 el listado del técnico solo tiene las suyas
@@ -58,10 +61,14 @@ OK     R07F02T01P01 enlace alterado rechazado
 OK     R07F03T01P01 aprobado por el cliente -> En reparación
 OK     R07F02T01P01 enlace ya usado rechazado
 OK     R12F01T01P01 respuesta del cliente avisa a administración
+OK     R07F02T01P02 si falla el envío no queda nada a medias
 OK     R07F04T01P01 aprobación manual: presupuesto aprobado por teléfono
 OK     R07F04T01P01 ... historial con usuario, fecha y medio
 OK     R07F02T01P01 no se envía si la reparación no está en Pendiente de presupuesto
 OK     R07F01T03P01 presupuesto vencido pasa a caducado
+OK     R07F03T01P02 respuesta sin token CSRF rechazada
+OK     R07F03T01P03 si falla el cambio de estado no se guarda la respuesta
+OK     R07F03T01P04 cuatro respuestas simultáneas: solo se registra una
 OK     R11F01T01P01 Listo para recoger encola el correo al cliente
 OK     R11F02T01P01 variables sustituidas en el correo
 OK     R12F02T01P01 aviso pendiente en la campanita
@@ -87,4 +94,4 @@ OK     Pantalla /avisos (administración)
 OK     Pantalla /configuracion (administración)
 OK     Pantalla /informes (administración)
 
-Resultado: 86 correctas, 0 fallos
+Resultado: 93 correctas, 0 fallos

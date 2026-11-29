@@ -1,0 +1,163 @@
+Prueba de compatibilidad con PHP 7.3 · 2026-11-29 01:34 · contenedor php:7.3-apache (docker/Dockerfile con PHP_VERSION=7.3), MariaDB 10.11, Mailpit
+
+PHP 7.3.33 (cli) (built: Mar 18 2022 03:13:08) ( NTS )
+
+== Sintaxis (php -l en app, config, database, public, scripts y tests)
+107 ficheros, 0 errores
+
+== PHPUnit
+PHPUnit 9.6.39 by Sebastian Bergmann and contributors.
+
+Config (Tests\Config)
+ ✔ Comentarios y comillas
+
+Csv (Tests\Csv)
+ ✔ Formato csv
+
+Maquina Estados
+ ✔ Tecnico puede iniciar diagnostico
+ ✔ Comercial no puede iniciar diagnostico
+ ✔ No se puede saltar de recibido a entregado
+ ✔ Solo administracion envia presupuesto
+ ✔ Aprobacion por enlace usa rol sistema
+ ✔ Entrega solo desde listo
+ ✔ Estado final no tiene salidas
+ ✔ Destinos para tecnico en reparacion
+ ✔ Estado desconocido nunca transiciona
+ ✔ Todos los estados salvo cerrado son alcanzables
+
+Notificacion Plantilla (Tests\NotificacionPlantilla)
+ ✔ Sustituye todas las variables
+ ✔ Variable desconocida se deja tal cual
+ ✔ No interpreta llaves dentro de los valores
+
+Presupuesto Calculo
+ ✔ Calculo simple
+ ✔ Redondeo a dos decimales
+ ✔ Cantidades decimales
+ ✔ Sin lineas es cero
+ ✔ Valores recibidos como texto
+
+Presupuesto Token
+ ✔ Token generado es aleatorio y solo se guarda el hash
+ ✔ Token valido
+ ✔ Token alterado
+ ✔ Token con formato incorrecto
+ ✔ Token caducado
+ ✔ Token reutilizado
+
+Qr Service (Tests\QrService)
+ ✔ Genera svg cuadrado
+ ✔ Contenidos distintos producen qr distintos
+
+Time: 00:00.010, Memory: 22.00 MB
+
+OK (28 tests, 71 assertions)
+
+== Pruebas funcionales contra Apache + PHP 7.3
+Pruebas funcionales · 2026-11-29 01:34:33 · http://127.0.0.1:8073
+
+OK     R00F02T01P01 ruta inexistente devuelve 404
+OK     R01F01T01P01 contraseñas guardadas con bcrypt
+OK     R01F02T01P01 login sin token CSRF -> 403
+OK     R01F01T03P01 cuenta bloqueada tras 5 intentos
+OK     R01F05T01P01 login fallido en el registro de actividad
+OK     R01F04T01P01 usuario desactivado no inicia sesión
+OK     R01F01T02P01 login administración
+OK     R01F01T02P01 login comercial
+OK     R01F01T02P01 login técnico
+OK     R01F03T01P01 técnico en /usuarios -> 403
+OK     R01F03T01P01 técnico en /configuracion -> 403
+OK     R01F01T03P02 administración ve la cuenta bloqueada con el botón Desbloquear
+OK     R01F01T03P02 un técnico no puede desbloquear -> 403
+OK     R01F01T03P02 administración desbloquea la cuenta
+OK     R01F05T01P01 acceso denegado en el registro
+OK     R14F01T01P01 técnico no abre una reparación ajena (403)
+OK     R14F01T01P01 el listado del técnico solo tiene las suyas
+OK     R02F01T01P01 email inválido rechazado
+OK     R02F01T01P01 alta de cliente
+OK     R02F02T01P01 búsqueda por fragmento del teléfono
+OK     R03F01T01P01 alta de equipo
+OK     R03F01T01P01 número de serie duplicado avisado
+OK     R04F01T01P01 la reparación nace en Recibido
+OK     R04F01T02P01 código REP-AAAA-NNNNN
+OK     R04F01T02P01 dos altas seguidas son correlativas
+OK     R03F02T01P01 la ficha del equipo muestra sus 2 reparaciones
+OK     R04F02T01P01 reasignación en el historial
+OK     R12F01T01P01 la asignación genera aviso al técnico
+OK     R04F03T01P01 la ficha muestra todas las secciones
+OK     R08F01T01P01 hoja de consentimiento en PDF
+OK     R09F02T01P01 etiqueta con QR
+OK     R09F01T01P01 la etiqueta no lleva datos del cliente
+OK     R09F01T01P01 el código del QR no es el id
+OK     R09F02T01P01 QR sin sesión -> login
+OK     R09F02T01P01 QR con sesión -> ficha
+OK     R05F01T01P01 desde Recibido el técnico solo ve 'En diagnóstico'
+OK     R05F02T01P01 transición no permitida por petición directa -> 403
+OK     R05F02T01P01 ... y la BD no cambia
+OK     R05F03T01P01 cambio de estado registrado en el historial
+OK     R06F01T01P01 intervención con fin anterior al inicio rechazada
+OK     R06F02T01P01 30 + 45 min = 1 h 15 min
+OK     R06F01T02P01 otro técnico no puede corregirla (403)
+OK     R06F01T02P01 el autor la corrige y consta 'corregida por'
+OK     R10F01T01P01 .php renombrado a .jpg rechazado
+OK     R10F03T01P01 tres imágenes en la ficha
+OK     R10F02T01P01 imagen sin sesión -> login
+OK     R05F05T01P01 sin presupuesto no se ofrece 'En reparación'
+OK     R05F05T01P01 forzarlo por URL -> 403
+OK     R05F05T02P01 garantía denegada con motivo en el historial
+OK     R05F05T02P01 tras denegarla no se ofrece 'En reparación'
+OK     R07F01T01P01 número, base, IVA y total
+OK     R07F01T05P01 el técnico modifica el borrador (2 líneas)
+OK     R07F01T02P01 el servidor recalcula el total (se ignora el enviado)
+OK     R08F02T01P01 presupuesto en PDF
+OK     R07F01T05P01 el técnico no puede enviarlo (403)
+OK     R07F02T01P01 enviado, reparación en Pendiente de aprobación
+OK     R07F01T05P01 tras enviarlo no se puede modificar
+OK     R07F02T01P01 enlace alterado rechazado
+OK     R07F03T01P01 aprobado por el cliente -> En reparación
+OK     R07F02T01P01 enlace ya usado rechazado
+OK     R12F01T01P01 respuesta del cliente avisa a administración
+OK     R07F02T01P02 si falla el envío no queda nada a medias
+OK     R07F04T01P01 aprobación manual: presupuesto aprobado por teléfono
+OK     R07F04T01P01 ... historial con usuario, fecha y medio
+OK     R07F02T01P01 no se envía si la reparación no está en Pendiente de presupuesto
+OK     R07F01T03P01 presupuesto vencido pasa a caducado
+OK     R07F03T01P02 respuesta sin token CSRF rechazada
+OK     R07F03T01P03 si falla el cambio de estado no se guarda la respuesta
+OK     R07F03T01P04 cuatro respuestas simultáneas: solo se registra una
+OK     R11F01T01P01 Listo para recoger encola el correo al cliente
+OK     R11F02T01P01 variables sustituidas en el correo
+OK     R12F02T01P01 aviso pendiente en la campanita
+OK     R12F02T01P01 el contador baja al marcar leído
+OK     R13F04T01P01 los scripts de cron no son accesibles por web
+OK     R05F04T01P01 en Listo, el comercial solo ve 'Entregado'
+OK     R08F03T01P01 entregado con fecha y justificante PDF
+OK     R08F04T01P01 reimprimir la hoja de consentimiento
+OK     Recorrido completo: reparación cerrada
+OK     Recorrido completo: historial con alta + 7 cambios + garantía
+OK     R14F03T01P01 filtro combinado estado + técnico + fechas
+OK     R14F03T02P01 los filtros se mantienen al volver
+OK     R15F01T02P01 informes por periodo
+OK     R15F02T01P01 CSV con BOM UTF-8 y separador ;
+OK     R17F01T01P01 parámetro borrado -> valor por defecto
+OK     Pantalla / (administración)
+OK     Pantalla /reparaciones (administración)
+OK     Pantalla /clientes (administración)
+OK     Pantalla /usuarios (administración)
+OK     Pantalla /actividad (administración)
+OK     Pantalla /notificaciones (administración)
+OK     Pantalla /avisos (administración)
+OK     Pantalla /configuracion (administración)
+OK     Pantalla /informes (administración)
+
+Resultado: 93 correctas, 0 fallos
+
+== Tareas programadas con PHP 7.3 (correo con Mailpit)
+2026-11-29 01:34:37 procesar_correos.php: correos enviados: 27, fallidos: 0
+2026-11-29 01:34:37 avisos_tiempo.php: avisos generados: 0
+2026-11-29 01:34:37 retencion_imagenes.php: imágenes eliminadas por retención (> 12 meses): 0
+(backup.php no se prueba aquí: depende de mysqldump y tar del servidor, no de la versión de PHP)
+
+== Mensajes de PHP (warnings, notices, deprecated, errores) en el log de Apache durante la prueba
+0

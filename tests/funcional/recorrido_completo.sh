@@ -52,6 +52,13 @@ chk "R01F01T02P01 login técnico" "$(login $T1 tecnico@reparaciones.local demo12
 login $T2 tecnico2@reparaciones.local demo1234 >/dev/null
 chk "R01F03T01P01 técnico en /usuarios -> 403" "$(code $T1 "$U/usuarios")" "403"
 chk "R01F03T01P01 técnico en /configuracion -> 403" "$(code $T1 "$U/configuracion")" "403"
+# Un día de margen: la sesión de mysql puede ir en UTC y la aplicación compara con la hora de APP_TIMEZONE
+q "UPDATE usuarios SET bloqueado_hasta=DATE_ADD(NOW(), INTERVAL 1 DAY) WHERE email='tecnico2@reparaciones.local'"
+UB=$(q "SELECT id FROM usuarios WHERE email='tecnico2@reparaciones.local'")
+code $A "$U/usuarios" >/dev/null; KA=$(tok $T/o.html)
+chk "R01F01T03P02 administración ve la cuenta bloqueada con el botón Desbloquear" "$(grep -c "usuarios/$UB/desbloquear" $T/o.html)" "1"
+chk "R01F01T03P02 un técnico no puede desbloquear -> 403" "$(code $T1 -d "_csrf=$KA" "$U/usuarios/$UB/desbloquear")" "403"
+chk "R01F01T03P02 administración desbloquea la cuenta" "$(code $A -d "_csrf=$KA" "$U/usuarios/$UB/desbloquear")/$(q "SELECT bloqueado_hasta IS NULL FROM usuarios WHERE id=$UB")/$(q "SELECT COUNT(*) FROM log_actividad WHERE tipo='usuario.desbloqueado'" | sed 's/[1-9][0-9]*/log/')" "303/1/log"
 chk "R01F05T01P01 acceso denegado en el registro" "$( [ "$(q "SELECT COUNT(*) FROM log_actividad WHERE tipo='acceso.denegado'")" -gt 0 ] && echo si)" "si"
 AJ=$(q "SELECT r.id FROM reparaciones r JOIN usuarios u ON u.id=r.tecnico_id WHERE u.email<>'tecnico@reparaciones.local' LIMIT 1")
 chk "R14F01T01P01 técnico no abre una reparación ajena (403)" "$(code $T1 "$U/reparaciones/$AJ")" "403"
@@ -161,7 +168,14 @@ chk "R12F01T01P01 respuesta del cliente avisa a administración" "$(q "SELECT CO
 R2=$(q "SELECT r.id FROM reparaciones r JOIN estados e ON e.id=r.estado_id WHERE e.codigo='PTE_PRESUP' AND r.id<>$RID LIMIT 1")
 if [ -n "$R2" ]; then
   code $A -d "_csrf=$KA&lineas[0][tipo]=pieza&lineas[0][concepto]=Teclado&lineas[0][cantidad]=1&lineas[0][precio_unitario]=30" "$U/reparaciones/$R2/presupuestos" >/dev/null
-  P2=$(q "SELECT MAX(id) FROM presupuestos WHERE reparacion_id=$R2"); code $A -d "_csrf=$KA" "$U/presupuestos/$P2/enviar" >/dev/null
+  P2=$(q "SELECT MAX(id) FROM presupuestos WHERE reparacion_id=$R2")
+  # Fallo a mitad del envío: un disparador hace fallar el historial. Con la transacción no debe quedar nada a medias.
+  q "CREATE TRIGGER prueba_fallo_historial BEFORE INSERT ON historial_estados FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fallo simulado'"
+  NC=$(q "SELECT COUNT(*) FROM cola_correos")
+  code $A -d "_csrf=$KA" "$U/presupuestos/$P2/enviar" >/dev/null
+  q "DROP TRIGGER IF EXISTS prueba_fallo_historial"
+  chk "R07F02T01P02 si falla el envío no queda nada a medias" "$(q "SELECT CONCAT(estado,'/',token_hash IS NULL) FROM presupuestos WHERE id=$P2")/$(( $(q "SELECT COUNT(*) FROM cola_correos") - NC ))/$(estado $R2)" "borrador/1/0/PTE_PRESUP"
+  code $A -d "_csrf=$KA" "$U/presupuestos/$P2/enviar" >/dev/null
   code $A -d "_csrf=$KA&respuesta=aprobar&medio=telefono&observaciones=Llamada del cliente" "$U/presupuestos/$P2/respuesta-manual" >/dev/null
   chk "R07F04T01P01 aprobación manual: presupuesto aprobado por teléfono" "$(q "SELECT CONCAT(estado,'/',respuesta_medio) FROM presupuestos WHERE id=$P2")" "aprobado/telefono"
   chk "R07F04T01P01 ... historial con usuario, fecha y medio" "$(q "SELECT COUNT(*) FROM historial_estados WHERE reparacion_id=$R2 AND medio='telefono' AND usuario_id IS NOT NULL AND fecha IS NOT NULL" | sed 's/[1-9][0-9]*/si/')" "si"
@@ -185,6 +199,28 @@ if [ -n "$R3" ]; then
   chk "R07F01T03P01 presupuesto vencido pasa a caducado" "$(q "SELECT estado FROM presupuestos WHERE id=$P3")" "caducado"
 else
   echo "AVISO  R07F01T03P01 sin reparación disponible: vuelve a cargar los datos de prueba"
+fi
+
+# --- Respuesta pública: CSRF, fallo a mitad y respuestas simultáneas -----------------
+R4=$(q "SELECT r.id FROM reparaciones r JOIN estados e ON e.id=r.estado_id JOIN presupuestos p ON p.reparacion_id=r.id AND p.estado='enviado' WHERE e.codigo='PTE_APROB' AND r.id NOT IN ($RID,${R2:-0},${R3:-0}) LIMIT 1")
+if [ -n "$R4" ]; then
+  # El enlace real solo existe en el correo; para la prueba se fija un token conocido en ese presupuesto
+  P4=$(q "SELECT MAX(id) FROM presupuestos WHERE reparacion_id=$R4 AND estado='enviado'")
+  TK4=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n'); L4="$U/p/$TK4"
+  q "UPDATE presupuestos SET token_hash=SHA2('$TK4',256), token_expira=DATE_ADD(NOW(), INTERVAL 1 DAY), token_usado_en=NULL, valido_hasta=DATE_ADD(CURDATE(), INTERVAL 7 DAY) WHERE id=$P4"
+  curl -s -o /dev/null -c $T/c4 -b $T/c4 "$L4"
+  curl -s -o $T/c4.html -c $T/c4 -b $T/c4 -d "respuesta=aprobar" "$L4"
+  chk "R07F03T01P02 respuesta sin token CSRF rechazada" "$(grep -c 'La página ha caducado' $T/c4.html | sed 's/[1-9][0-9]*/si/')/$(q "SELECT CONCAT(estado,'/',token_usado_en IS NULL) FROM presupuestos WHERE id=$P4")" "si/enviado/1"
+  q "CREATE TRIGGER prueba_fallo_historial BEFORE INSERT ON historial_estados FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fallo simulado'"
+  curl -s -o $T/c4b.html -c $T/c4 -b $T/c4 -d "_csrf=$(tok $T/c4.html)&respuesta=aprobar" "$L4"
+  q "DROP TRIGGER IF EXISTS prueba_fallo_historial"
+  chk "R07F03T01P03 si falla el cambio de estado no se guarda la respuesta" "$(grep -c 'No se ha podido registrar' $T/c4b.html | sed 's/[1-9][0-9]*/si/')/$(q "SELECT CONCAT(estado,'/',token_usado_en IS NULL) FROM presupuestos WHERE id=$P4")/$(estado $R4)" "si/enviado/1/PTE_APROB"
+  # Cuatro clientes (sesiones distintas) responden a la vez: solo una respuesta debe registrarse
+  for i in 1 2 3 4; do curl -s -o $T/s$i.html -c $T/k$i -b $T/k$i "$L4"; done
+  for i in 1 2 3 4; do curl -s -o $T/r$i.html -c $T/k$i -b $T/k$i -d "_csrf=$(tok $T/s$i.html)&respuesta=aprobar" "$L4" & done; wait
+  chk "R07F03T01P04 cuatro respuestas simultáneas: solo se registra una" "$(cat $T/r1.html $T/r2.html $T/r3.html $T/r4.html | grep -c 'Presupuesto aprobado.</strong>')/$(cat $T/r1.html $T/r2.html $T/r3.html $T/r4.html | grep -c 'ya tiene una respuesta')/$(q "SELECT COUNT(*) FROM historial_estados WHERE reparacion_id=$R4 AND observaciones LIKE 'Presupuesto aprobado%'")/$(estado $R4)" "1/3/1/REPARACION"
+else
+  echo "AVISO  R07F03T01P02 sin reparación en Pendiente de aprobación: vuelve a cargar los datos de prueba"
 fi
 
 # --- R11 / R12 / R13: listo, correo, avisos y cron --------------------------------
