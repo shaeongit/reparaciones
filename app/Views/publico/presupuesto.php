@@ -11,6 +11,9 @@
 <?php elseif ($resultado === 'rechazado'): ?>
   <div class="alert alert-secondary"><strong>Presupuesto rechazado.</strong> Prepararemos el equipo <?= e($rep['codigo']) ?> para su recogida.</div>
 <?php else: ?>
+  <?php if (!empty($aviso)): ?>
+  <div class="alert alert-warning"><?= e($aviso) ?></div>
+  <?php endif; ?>
   <div class="card"><div class="card-body">
     <h2 class="h5">Presupuesto <?= e($p['numero']) ?></h2>
     <p class="text-muted">Reparación <?= e($rep['codigo']) ?> · <?= e(trim($rep['equipo_tipo'] . ' ' . $rep['equipo_marca'] . ' ' . $rep['equipo_modelo'])) ?> · válido hasta el <?= fecha($p['valido_hasta'], false) ?></p>
@@ -27,6 +30,7 @@
       </tfoot>
     </table>
     <form method="post" action="<?= url('p/' . $token) ?>" class="d-flex gap-2">
+      <?= csrf_field() ?>
       <button class="btn btn-success w-100" name="respuesta" value="aprobar">Aprobar presupuesto</button>
       <button class="btn btn-outline-danger w-100" name="respuesta" value="rechazar" onclick="return confirm('¿Seguro que desea rechazar el presupuesto?')">Rechazar</button>
     </form>

@@ -9,6 +9,7 @@ use App\Core\Controller;
 use App\Core\Session;
 use App\Models\Presupuesto;
 use App\Models\Reparacion;
+use App\Services\LogService;
 use App\Services\PresupuestoService;
 
 final class PresupuestoController extends Controller
@@ -117,6 +118,10 @@ final class PresupuestoController extends Controller
             Session::flash('success', 'Presupuesto enviado' . ($rep['cliente_email'] ? ' (correo encolado)' : ' (el cliente no tiene email: copia el enlace)') . '.');
         } catch (\DomainException $e) {
             Session::flash('danger', $e->getMessage());
+        } catch (\PDOException $e) {
+            // La transacción se ha deshecho: no ha quedado nada a medias
+            LogService::registrar('presupuesto.error', 'Envío del presupuesto ' . $p['numero'] . ': ' . $e->getMessage(), Auth::id());
+            Session::flash('danger', 'No se ha podido enviar el presupuesto. No se ha guardado ningún cambio; inténtalo de nuevo.');
         }
         return $this->redirigir("/presupuestos/$id");
     }
@@ -136,6 +141,9 @@ final class PresupuestoController extends Controller
             Session::flash('success', 'Respuesta registrada.');
         } catch (\DomainException $e) {
             Session::flash('danger', $e->getMessage());
+        } catch (\PDOException $e) {
+            LogService::registrar('presupuesto.error', 'Respuesta al presupuesto ' . $p['numero'] . ': ' . $e->getMessage(), Auth::id());
+            Session::flash('danger', 'No se ha podido registrar la respuesta. No se ha guardado ningún cambio; inténtalo de nuevo.');
         }
         return $this->redirigir("/presupuestos/$id");
     }

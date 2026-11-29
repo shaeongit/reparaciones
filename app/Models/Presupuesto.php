@@ -13,6 +13,15 @@ final class Presupuesto extends Modelo
         return $p ? $this->caducarSiProcede($p) : null;
     }
 
+    /** Lee el presupuesto bloqueando su fila hasta el final de la transacción en curso (SELECT ... FOR UPDATE). */
+    public function bloquear(int $id): ?array
+    {
+        $st = $this->db->prepare('SELECT * FROM presupuestos WHERE id = ? FOR UPDATE');
+        $st->execute([$id]);
+        $p = $st->fetch() ?: null;
+        return $p ? $this->caducarSiProcede($p) : null;
+    }
+
     public function buscarPorTokenHash(string $hash): ?array
     {
         $st = $this->db->prepare('SELECT * FROM presupuestos WHERE token_hash = ?');

@@ -22,6 +22,16 @@ final class Reparacion extends Modelo
         return $st->fetch() ?: null;
     }
 
+    /**
+     * Lee la reparación bloqueando su fila hasta el final de la transacción en curso (SELECT ... FOR UPDATE).
+     * Otra petición que intente cambiarla a la vez espera, y después ve los datos ya actualizados.
+     */
+    public function bloquear(int $id): ?array
+    {
+        $this->db->prepare('SELECT id FROM reparaciones WHERE id = ? FOR UPDATE')->execute([$id]);
+        return $this->buscar($id);
+    }
+
     public function buscarPorCodigoPublico(string $codigo): ?array
     {
         $st = $this->db->prepare(self::SELECT . ' WHERE r.codigo_publico = ?');

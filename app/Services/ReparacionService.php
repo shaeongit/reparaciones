@@ -63,47 +63,84 @@ final class ReparacionService
      */
     public function cambiarEstado(int $reparacionId, string $nuevoCodigo, string $rol, ?int $usuarioId, string $medio = 'web', ?string $observaciones = null): void
     {
-        $rep = $this->reparaciones->buscar($reparacionId);
+        $this->enTransaccion(function () use ($reparacionId, $nuevoCodigo, $rol, $usuarioId, $medio, $observaciones) {
+            return $this->aplicarCambioEstado($reparacionId, $nuevoCodigo, $rol, $usuarioId, $medio, $observaciones);
+        }, $usuarioId);
+    }
+
+    /** Cambia de estado solo si la transición existe; si no, no hace nada (p. ej. reenvío de presupuesto). */
+    public function cambiarEstadoSiProcede(int $reparacionId, string $nuevoCodigo, string $rol, ?int $usuarioId, string $medio = 'web', ?string $observaciones = null): void
+    {
+        $this->enTransaccion(function () use ($reparacionId, $nuevoCodigo, $rol, $usuarioId, $medio, $observaciones) {
+            return $this->aplicarCambioEstado($reparacionId, $nuevoCodigo, $rol, $usuarioId, $medio, $observaciones, true);
+        }, $usuarioId);
+    }
+
+    /**
+     * Comprueba y guarda un cambio de estado DENTRO de la transacción que ya tiene abierta quien llama
+     * (bloquea la fila de la reparación). No registra el log ni genera notificaciones: devuelve lo necesario
+     * para que quien llama lo haga con despuesDeCambiarEstado() una vez confirmada la transacción.
+     * Con $siProcede = true, si la transición no existe no hace nada y devuelve null.
+     * @return array{rep:array,anterior:string,nuevo:string,medio:string}|null
+     * @throws \DomainException si la transición no está permitida
+     */
+    public function aplicarCambioEstado(int $reparacionId, string $nuevoCodigo, string $rol, ?int $usuarioId, string $medio = 'web', ?string $observaciones = null, bool $siProcede = false): ?array
+    {
+        $pdo = Database::conexion();
+        if (!$pdo->inTransaction()) {
+            throw new \LogicException('aplicarCambioEstado() debe llamarse dentro de una transacción.');
+        }
+        $rep = $this->reparaciones->bloquear($reparacionId);
         if ($rep === null) {
             throw new \DomainException('La reparación no existe.');
         }
         $actual = $rep['estado_codigo'];
         if (!$this->maquina->puedeTransicionar($actual, $nuevoCodigo, $rol)) {
+            if ($siProcede) {
+                return null;
+            }
             throw new \DomainException("Transición no permitida: $actual → $nuevoCodigo para el rol $rol.");
         }
         // Bloqueo por presupuesto: el equipo solo entra en taller con presupuesto aprobado o en garantía
         if (!$this->puedeEntrarEnTaller($rep, $nuevoCodigo)) {
             throw new \DomainException('No se puede continuar sin un presupuesto aprobado (o sin garantía vigente).');
         }
+        $nuevoId = $this->estados->idPorCodigo($nuevoCodigo);
+        $extra = [];
+        if ($nuevoCodigo === 'ENTREGADO') {
+            $extra['fecha_entrega'] = date('Y-m-d H:i:s');
+        }
+        $this->reparaciones->actualizarEstado($reparacionId, $nuevoId, $extra);
+        $this->reparaciones->registrarHistorial($reparacionId, (int) $rep['estado_id'], $nuevoId, $usuarioId, $medio, $observaciones);
+        return ['rep' => $rep, 'anterior' => $actual, 'nuevo' => $nuevoCodigo, 'medio' => $medio];
+    }
+
+    /** Log y notificaciones de un cambio de estado, una vez confirmada la transacción. */
+    public function despuesDeCambiarEstado(?array $cambio, ?int $usuarioId): void
+    {
+        if ($cambio === null) {
+            return;
+        }
+        LogService::registrar('reparacion.estado', $cambio['rep']['codigo'] . ': ' . $cambio['anterior'] . ' → ' . $cambio['nuevo'] . ' (' . $cambio['medio'] . ')', $usuarioId);
+        $actualizada = $this->reparaciones->buscar((int) $cambio['rep']['id']);
+        if ($actualizada !== null) {
+            NotificacionService::estadoCambiado($actualizada, $usuarioId);
+        }
+    }
+
+    /** Ejecuta $operacion en una transacción y, si se confirma, registra el log y las notificaciones. */
+    private function enTransaccion(callable $operacion, ?int $usuarioId): void
+    {
         $pdo = Database::conexion();
         $pdo->beginTransaction();
         try {
-            $nuevoId = $this->estados->idPorCodigo($nuevoCodigo);
-            $extra = [];
-            if ($nuevoCodigo === 'ENTREGADO') {
-                $extra['fecha_entrega'] = date('Y-m-d H:i:s');
-            }
-            $this->reparaciones->actualizarEstado($reparacionId, $nuevoId, $extra);
-            $this->reparaciones->registrarHistorial($reparacionId, (int) $rep['estado_id'], $nuevoId, $usuarioId, $medio, $observaciones);
+            $cambio = $operacion();
             $pdo->commit();
-            LogService::registrar('reparacion.estado', $rep['codigo'] . ": $actual → $nuevoCodigo ($medio)", $usuarioId);
-            $actualizada = $this->reparaciones->buscar($reparacionId);
-            if ($actualizada !== null) {
-                NotificacionService::estadoCambiado($actualizada, $usuarioId);
-            }
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) { $pdo->rollBack(); }
             throw $e;
         }
-    }
-
-    /** Cambia de estado solo si la transición existe; si no, no hace nada (p. ej. reenvío de presupuesto). */
-    public function cambiarEstadoSiProcede(int $reparacionId, string $nuevoCodigo, string $rol, ?int $usuarioId, string $medio = 'web', ?string $observaciones = null): void
-    {
-        $rep = $this->reparaciones->buscar($reparacionId);
-        if ($rep !== null && $this->maquina->puedeTransicionar($rep['estado_codigo'], $nuevoCodigo, $rol)) {
-            $this->cambiarEstado($reparacionId, $nuevoCodigo, $rol, $usuarioId, $medio, $observaciones);
-        }
+        $this->despuesDeCambiarEstado($cambio, $usuarioId);
     }
 
     /** @return array<int,array{codigo:string,nombre:string}> */

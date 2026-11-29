@@ -155,32 +155,51 @@ final class PresupuestoService
 
     public function enviar(array $presupuesto, array $reparacion, ?int $usuarioId): string
     {
-        if (!in_array($presupuesto['estado'], ['borrador', 'enviado'], true)) {
-            throw new \DomainException('Solo se pueden enviar presupuestos en borrador.');
-        }
-        // Sin esta comprobación, un presupuesto enviado con la reparación en otro estado (p. ej. Diagnóstico) quedaba
-        // aprobado por el cliente pero la reparación no podía pasar a "En reparación".
-        if (!self::reparacionPermiteEnvio($reparacion)) {
-            throw new \DomainException('Para enviar el presupuesto, la reparación tiene que estar en "Pendiente de presupuesto" (ahora está en "'
-                . ($reparacion['estado_nombre'] ?? $reparacion['estado_codigo'] ?? '?') . '").');
-        }
-        $token = self::generarToken();
-        $expira = date('Y-m-d H:i:s', strtotime($presupuesto['valido_hasta'] . ' 23:59:59') + self::TOKEN_HORAS_EXTRA * 3600);
         $modelo = new Presupuesto();
-        $modelo->marcarEnviado((int) $presupuesto['id'], $token['hash'], $expira);
-        $enlace = url('p/' . $token['plano']);
+        $servicio = new ReparacionService();
+        $pdo = Database::conexion();
+        // Una sola transacción: marcar el presupuesto como enviado, encolar el correo y pasar la reparación a
+        // Pendiente de aprobación. Si algo falla no queda nada a medias. Las dos filas se leen bloqueadas para
+        // que dos envíos simultáneos no se pisen: el segundo espera y trabaja con los datos ya actualizados.
+        $pdo->beginTransaction();
+        try {
+            $presupuesto = $modelo->bloquear((int) $presupuesto['id']);
+            $reparacion = (new \App\Models\Reparacion())->bloquear((int) $reparacion['id']);
+            if ($presupuesto === null || $reparacion === null) {
+                throw new \DomainException('El presupuesto o la reparación ya no existen.');
+            }
+            if (!in_array($presupuesto['estado'], ['borrador', 'enviado'], true)) {
+                throw new \DomainException('Solo se pueden enviar presupuestos en borrador.');
+            }
+            // Sin esta comprobación, un presupuesto enviado con la reparación en otro estado (p. ej. Diagnóstico)
+            // quedaba aprobado por el cliente pero la reparación no podía pasar a "En reparación".
+            if (!self::reparacionPermiteEnvio($reparacion)) {
+                throw new \DomainException('Para enviar el presupuesto, la reparación tiene que estar en "Pendiente de presupuesto" (ahora está en "'
+                    . ($reparacion['estado_nombre'] ?? $reparacion['estado_codigo'] ?? '?') . '").');
+            }
+            $token = self::generarToken();
+            $expira = date('Y-m-d H:i:s', strtotime($presupuesto['valido_hasta'] . ' 23:59:59') + self::TOKEN_HORAS_EXTRA * 3600);
+            $modelo->marcarEnviado((int) $presupuesto['id'], $token['hash'], $expira);
+            $enlace = url('p/' . $token['plano']);
 
-        if (!empty($reparacion['cliente_email'])) {
-            $cuerpo = sprintf(
-                "Hola %s,\n\nTiene disponible el presupuesto %s de la reparación %s por importe de %s (IVA incluido).\n"
-              . "Puede aprobarlo o rechazarlo en el siguiente enlace, válido hasta el %s:\n%s\n\nGracias.",
-                $reparacion['cliente_nombre'], $presupuesto['numero'], $reparacion['codigo'],
-                euros($presupuesto['total']), fecha($presupuesto['valido_hasta'], false), $enlace
-            );
-            $modelo->encolarCorreo((int) $reparacion['id'], $reparacion['cliente_email'],
-                'Presupuesto ' . $presupuesto['numero'] . ' – ' . $reparacion['codigo'], $cuerpo);
+            if (!empty($reparacion['cliente_email'])) {
+                $cuerpo = sprintf(
+                    "Hola %s,\n\nTiene disponible el presupuesto %s de la reparación %s por importe de %s (IVA incluido).\n"
+                  . "Puede aprobarlo o rechazarlo en el siguiente enlace, válido hasta el %s:\n%s\n\nGracias.",
+                    $reparacion['cliente_nombre'], $presupuesto['numero'], $reparacion['codigo'],
+                    euros($presupuesto['total']), fecha($presupuesto['valido_hasta'], false), $enlace
+                );
+                $modelo->encolarCorreo((int) $reparacion['id'], $reparacion['cliente_email'],
+                    'Presupuesto ' . $presupuesto['numero'] . ' – ' . $reparacion['codigo'], $cuerpo);
+            }
+            $cambio = $servicio->aplicarCambioEstado((int) $reparacion['id'], 'PTE_APROB', 'administracion', $usuarioId, 'web',
+                'Presupuesto ' . $presupuesto['numero'] . ' enviado', true);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            throw $e;
         }
-        (new ReparacionService())->cambiarEstadoSiProcede((int) $reparacion['id'], 'PTE_APROB', 'administracion', $usuarioId, 'web', 'Presupuesto ' . $presupuesto['numero'] . ' enviado');
+        $servicio->despuesDeCambiarEstado($cambio, $usuarioId);
         LogService::registrar('presupuesto.enviado', 'Presupuesto ' . $presupuesto['numero'] . ' enviado', $usuarioId);
         return $enlace;
     }
@@ -191,20 +210,34 @@ final class PresupuestoService
      */
     public function responder(array $presupuesto, bool $aprobado, string $medio, ?int $usuarioId, ?string $ip, ?string $observaciones = null): void
     {
-        if ($presupuesto['estado'] !== 'enviado') {
-            throw new \DomainException('El presupuesto no está pendiente de respuesta.');
-        }
-        // Se comprueba ANTES de guardar nada: si la reparación no está pendiente de aprobación, la respuesta no se
-        // registra (el enlace sigue sin usar) en lugar de quedar el presupuesto aprobado y la reparación sin moverse.
-        $rep = (new \App\Models\Reparacion())->buscar((int) $presupuesto['reparacion_id']);
-        if ($rep === null || $rep['estado_codigo'] !== 'PTE_APROB') {
-            throw new \DomainException('La reparación no está pendiente de aprobación.');
-        }
         $modelo = new Presupuesto();
-        $modelo->registrarRespuesta((int) $presupuesto['id'], $aprobado ? 'aprobado' : 'rechazado', $medio, $ip, $usuarioId);
-        $rol = $medio === 'enlace' ? 'sistema' : 'administracion';
-        $texto = ($aprobado ? 'Presupuesto aprobado' : 'Presupuesto rechazado') . " ($medio)" . ($observaciones ? ': ' . $observaciones : '');
-        (new ReparacionService())->cambiarEstado((int) $presupuesto['reparacion_id'], $aprobado ? 'REPARACION' : 'LISTO', $rol, $usuarioId, $medio, $texto);
+        $servicio = new ReparacionService();
+        $pdo = Database::conexion();
+        // Una sola transacción para la respuesta y el cambio de estado de la reparación. El presupuesto se lee
+        // bloqueado: si llegan dos respuestas a la vez (doble clic, dos pestañas o cliente y administración), la
+        // segunda espera a que termine la primera y después lo encuentra ya respondido, así que se rechaza.
+        $pdo->beginTransaction();
+        try {
+            $presupuesto = $modelo->bloquear((int) $presupuesto['id']);
+            if ($presupuesto === null || $presupuesto['estado'] !== 'enviado') {
+                throw new \DomainException('El presupuesto no está pendiente de respuesta.');
+            }
+            // Si la reparación no está pendiente de aprobación no se guarda nada (el enlace sigue sin usar), en lugar
+            // de quedar el presupuesto aprobado y la reparación sin moverse.
+            $rep = (new \App\Models\Reparacion())->bloquear((int) $presupuesto['reparacion_id']);
+            if ($rep === null || $rep['estado_codigo'] !== 'PTE_APROB') {
+                throw new \DomainException('La reparación no está pendiente de aprobación.');
+            }
+            $modelo->registrarRespuesta((int) $presupuesto['id'], $aprobado ? 'aprobado' : 'rechazado', $medio, $ip, $usuarioId);
+            $rol = $medio === 'enlace' ? 'sistema' : 'administracion';
+            $texto = ($aprobado ? 'Presupuesto aprobado' : 'Presupuesto rechazado') . " ($medio)" . ($observaciones ? ': ' . $observaciones : '');
+            $cambio = $servicio->aplicarCambioEstado((int) $presupuesto['reparacion_id'], $aprobado ? 'REPARACION' : 'LISTO', $rol, $usuarioId, $medio, $texto);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) { $pdo->rollBack(); }
+            throw $e;
+        }
+        $servicio->despuesDeCambiarEstado($cambio, $usuarioId);
         if ($medio === 'enlace') {
             $admins = array_map(function ($u) { return (int) $u['id']; }, (new \App\Models\Usuario())->porRol('administracion'));
             NotificacionService::avisar($admins, (int) $presupuesto['reparacion_id'], 'El cliente ha ' . ($aprobado ? 'aprobado' : 'rechazado') . ' el presupuesto ' . $presupuesto['numero']);
